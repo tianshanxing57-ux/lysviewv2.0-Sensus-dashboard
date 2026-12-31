@@ -1,8 +1,8 @@
-// Lysview - what comes from the internet for the pages Weather and Fuel, and the place it is for. Nothing here is seen.
+// Lysview - online weather (Open-Meteo), town search, and built-in Changzhou fuel ceiling prices. Nothing here is seen.
 //
 // A site is asked for with command 41, by its number; view/online.c has the unit let it through and tells so in `granted`. What leaves the car:
-// a place rounded to a tenth of a degree (some 10 km) for the weather, and the name that is typed when a town is looked for. The fuel prices
-// come as whole lists, and which stations are near is worked out here.
+// a place rounded to a tenth of a degree (some 10 km) for the weather, and the name that is typed when a town is looked for.
+// Built-in Changzhou fuel prices are used locally; UK retailer feeds are disabled.
 import QtQuick 2.0
 
 Item {
@@ -12,24 +12,50 @@ Item {
     property string kept: ""                      // from the last time: latitude and longitude of the town | fuel | how `at` is to be read, -1: not known yet | the town's name
     property bool awake: false                    // the dashboard or one of the pages is on the screen
     property string page: ""                      // which of them
-    property bool pricesAsked: page === "fuel"
+    property bool zh: true                        // bilingual UI flag from main.qml
     property string via: "https://"
+    property string selectedFuel: "95"            // synced from plane.chosen[6] so fuel grade persists even before a town is chosen
     signal command(int what, int value)
+    signal fuelPicked(string code)
 
-    // as in view/online.c, from 1
+    // as in view/online.c, from 1 (only 1 and 2 are queried; UK fuel sites 3..9 are disabled)
     property var sites: ["api.open-meteo.com", "geocoding-api.open-meteo.com", "storelocator.asda.com", "fuelprices.esso.co.uk", "www.sgnretail.uk", "fuel.motorfuelgroup.com", "api.sainsburys.co.uk", "www.bp.com", "jetlocal.co.uk"]
-    property var lists: ({ 3: "/fuel_prices_data.json", 4: "/latestdata.json", 5: "/files/data/SGN_daily_fuel_prices.json", 6: "/fuel_prices_data.json", 7: "/v1/exports/latest/fuel_prices_data.json", 8: "/en_gb/united-kingdom/home/fuelprices/fuel_prices_data.json", 9: "/fuel_prices_data.json" })
+
+    // ---- built-in Changzhou, Jiangsu ceiling fuel prices (2026-12-24) ----
+    property var cnPrices: [
+        { code: "92", en: "92# Gasoline",        zh: "92# 汽油",  price: 7.77,  delta: -0.22 },
+        { code: "95", en: "95# Gasoline",        zh: "95# 汽油",  price: 8.26,  delta: -0.23 },
+        { code: "98", en: "98# Gasoline (ref)",  zh: "98# 汽油*", price: 10.33, delta: -0.23 },
+        { code: "0",  en: "0# Diesel",           zh: "0# 柴油",   price: 7.42,  delta: -0.23 },
+        { code: "89", en: "89# Gasoline",        zh: "89# 汽油",  price: 7.28,  delta: -0.20 }
+    ]
+    function isCnFuel(code) { return code === "92" || code === "95" || code === "98" || code === "0" || code === "89" }
+    property string fuel: isCnFuel(selectedFuel) ? selectedFuel : (placed && isCnFuel(part[2]) ? part[2] : "95")
+    property var currentFuelObj: {
+        for (var i = 0; i < cnPrices.length; i++) if (cnPrices[i].code === fuel) return cnPrices[i]
+        return cnPrices[1]
+    }
+    function setFuel(code) {
+        if (!isCnFuel(code)) return
+        fuelPicked(code)
+        if (placed) keep(part[0], part[1], code, how, part[4])
+    }
+    function nextFuel() {
+        var idx = 1
+        for (var i = 0; i < cnPrices.length; i++) if (cnPrices[i].code === fuel) { idx = i; break }
+        setFuel(cnPrices[(idx + 1) % cnPrices.length].code)
+    }
 
     // ---- the place ----
     property var part: kept.split("|")
     property bool placed: part.length === 5
-    property string fuel: placed ? part[2] : "E10"
     property int how: placed ? Number(part[3]) : -1
     property var raw: at === "" ? [0, 0] : at.split(" ").map(Number)
     property var car: how >= 0 && (raw[0] || raw[1]) ? read(how) : null
     property real lat: car ? car[0] : placed ? Number(part[0]) : 0
     property real lon: car ? car[1] : placed ? Number(part[1]) : 0
-    property string where: car ? "Where the car is" : placed ? part[4] : ""
+    property string where: car ? (zh ? "当前位置" : "Where the car is") : placed ? part[4] : ""
+    property string townLabel: placed ? part[4] : ""
 
     // In which unit the car tells its position, and which number is first, is written nowhere. So each way to read it is tried, and the one that
     // puts the car into the town that was chosen is right.
@@ -37,7 +63,7 @@ Item {
     function read(way) { var u = units[way >> 1]; return way & 1 ? [raw[1] / u, raw[0] / u] : [raw[0] / u, raw[1] / u] }
     function learn() {
         if (!placed || how >= 0 || !raw[0] && !raw[1]) return
-        var best = -1, least = 0.35                       // degrees, less than what two of the units differ by in Europe
+        var best = -1, least = 0.35
         for (var i = 0; i < units.length * 2; i++) {
             var p = read(i), far = Math.max(Math.abs(p[0] - part[0]), Math.abs(p[1] - part[1]) * 0.6)
             if (far < least) { least = far; best = i }
@@ -53,9 +79,6 @@ Item {
         kept = s
     }
     function choose(town) { keep(town.latitude, town.longitude, fuel, -1, town.name); weather = null; failed = 0; learn(); soon.restart() }
-    property var fuels: ["E10", "E5", "B7", "SDV"]
-    property var fuelNames: ({ E10: "Petrol E10", E5: "Super petrol E5", B7: "Diesel B7", SDV: "Premium diesel" })
-    function nextFuel() { keep(part[0], part[1], fuels[(fuels.indexOf(fuel) + 1) % 4], how, part[4]) }
 
     // ---- one question at a time ----
     property var jobs: []
@@ -84,14 +107,13 @@ Item {
 
     // ---- the weather ----
     property var weather: null
-    property double weatherOf: 0                  // when it came
+    property double weatherOf: 0
     property var weatherAt: [0, 0]
     property double failed: 0
     property bool asking: false
     function look() {
         var now = Date.now()
         if (!awake || !placed) return
-        if (pricesAsked && !loading && now - pricesOf > 3600000) prices()
         if (asking || now - failed < 60000) return
         if (weather && now - weatherOf < 1800000 && Math.abs(lat - weatherAt[0]) < 0.15 && Math.abs(lon - weatherAt[1]) < 0.25) return
         asking = true
@@ -108,25 +130,28 @@ Item {
     onPageChanged: soon.restart()
     onLatChanged: soon.restart()
     onLonChanged: soon.restart()
-    Timer { id: soon; interval: 50; onTriggered: online.look() }      // when all that changes together has
+    Timer { id: soon; interval: 50; onTriggered: online.look() }
     Timer { interval: 20000; repeat: true; running: online.awake; onTriggered: online.look() }
 
     property string degrees: weather ? Math.round(weather.current.temperature_2m) + "°" : ""
-    function kind(code, day) {                    // the World Meteorological Organization's numbers, as Open-Meteo has them: a picture and words
-        if (code === 0) return day ? ["sun", "Clear"] : ["moon", "Clear"]
-        if (code <= 2) return [day ? "partly" : "moon", code === 1 ? "Mostly clear" : "Partly cloudy"]
-        if (code === 3) return ["cloud", "Cloudy"]
-        if (code <= 48) return ["fog", "Fog"]
-        if (code <= 57) return ["rain", "Drizzle"]
-        if (code === 66 || code === 67) return ["rain", "Freezing rain"]
-        if (code <= 67) return ["rain", code === 61 ? "Light rain" : code === 65 ? "Heavy rain" : "Rain"]
-        if (code <= 77) return ["snow", "Snow"]
-        if (code <= 82) return ["rain", "Showers"]
-        if (code <= 86) return ["snow", "Snow showers"]
-        return ["storm", "Thunderstorm"]
+    property bool hasTemp: weather !== null && weather.current !== undefined
+    property int tempValue: hasTemp ? Math.round(weather.current.temperature_2m) : 0
+
+    function kind(code, day) {
+        if (code === 0) return day ? ["sun", zh ? "晴" : "Clear"] : ["moon", zh ? "晴" : "Clear"]
+        if (code <= 2) return [day ? "partly" : "moon", code === 1 ? (zh ? "晴间多云" : "Mostly clear") : (zh ? "多云" : "Partly cloudy")]
+        if (code === 3) return ["cloud", zh ? "阴" : "Cloudy"]
+        if (code <= 48) return ["fog", zh ? "雾" : "Fog"]
+        if (code <= 57) return ["rain", zh ? "毛毛雨" : "Drizzle"]
+        if (code === 66 || code === 67) return ["rain", zh ? "冻雨" : "Freezing rain"]
+        if (code <= 67) return ["rain", code === 61 ? (zh ? "小雨" : "Light rain") : code === 65 ? (zh ? "大雨" : "Heavy rain") : (zh ? "雨" : "Rain")]
+        if (code <= 77) return ["snow", zh ? "雪" : "Snow"]
+        if (code <= 82) return ["rain", zh ? "阵雨" : "Showers"]
+        if (code <= 86) return ["snow", zh ? "阵雪" : "Snow showers"]
+        return ["storm", zh ? "雷暴" : "Thunderstorm"]
     }
     property var sky: weather ? kind(weather.current.weather_code, weather.current.is_day) : ["partly", ""]
-    property var hours: {                         // the next seven: hour, picture, degrees, chance of rain
+    property var hours: {
         var o = []
         if (!weather) return o
         var h = weather.hourly, first = weather.current.time.slice(0, 13)
@@ -134,43 +159,15 @@ Item {
             o.push([h.time[i].slice(11, 13), kind(h.weather_code[i], h.is_day[i])[0], Math.round(h.temperature_2m[i]) + "°", (h.precipitation_probability[i] || 0) + "%"])
         return o
     }
+    property var zhWeek: ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
     property var days: {
         var o = [], d = weather ? weather.daily : null
         for (var i = 1; d && i < d.time.length && i < 4; i++) {
             var t = d.time[i].split("-")
-            o.push([i === 1 ? "Tomorrow" : Qt.formatDate(new Date(t[0], t[1] - 1, t[2]), "dddd"), kind(d.weather_code[i], 1), (d.precipitation_probability_max[i] || 0) + "% rain", Math.round(d.temperature_2m_max[i]) + "° / " + Math.round(d.temperature_2m_min[i]) + "°"])
+            var dt = new Date(t[0], t[1] - 1, t[2])
+            var name = i === 1 ? (zh ? "明天" : "Tomorrow") : (zh ? zhWeek[dt.getDay()] : Qt.formatDate(dt, "dddd"))
+            o.push([name, kind(d.weather_code[i], 1), (d.precipitation_probability_max[i] || 0) + (zh ? "% 降水" : "% rain"), Math.round(d.temperature_2m_max[i]) + "° / " + Math.round(d.temperature_2m_min[i]) + "°"])
         }
         return o
-    }
-
-    // ---- fuel prices: the lists that British retailers publish, all in one form ----
-    property var stations: ({})                   // by their number: brand, address, latitude, longitude, prices, when
-    property int heard: 0                         // counts up with every list
-    property int loading: 0
-    property double pricesOf: 0
-    function prices() {
-        pricesOf = Date.now()
-        for (var s in lists) { loading++; fetch(Number(s), lists[s], take) }
-    }
-    function take(o) {
-        loading--
-        if (o && o.stations && o.stations.length) {
-            var d = /^(\d+)\/(\d+)\/(\d+)/.exec(o.last_updated || ""), when = d ? new Date(d[3], d[2] - 1, d[1]).getTime() : 0
-            if (Date.now() - when < 8 * 86400000) for (var i = 0; i < o.stations.length; i++) {      // some have not been kept up for months
-                var s = o.stations[i], l = s.location || {}, was = stations[s.site_id]
-                if (s.prices && (!was || was[5] <= when)) stations[s.site_id] = [s.brand, s.address, Number(l.latitude), Number(l.longitude), s.prices, when]
-            }
-        }
-        if (!loading) { var any = false; for (var k in stations) { any = true; break } if (!any) pricesOf = Date.now() - 3540000 }      // none came: again in a minute
-        heard++
-    }
-    property var near: {                          // the cheapest: name, address, pence, miles, days old
-        var o = [], n = heard, across = 69.17 * Math.cos(lat * Math.PI / 180)
-        for (var k in stations) {
-            var s = stations[k], dy = (s[2] - lat) * 69.05, dx = (s[3] - lon) * across, far = Math.sqrt(dx * dx + dy * dy), p = Number(s[4][fuel])
-            if (p < 10) p *= 100                          // some tell pounds
-            if (far <= 15 && p >= 80 && p <= 350) o.push([s[0], s[1], p, far, Math.max(0, Math.floor((Date.now() - s[5]) / 86400000))])
-        }
-        return o.sort(function(a, b) { return a[2] - b[2] || a[3] - b[3] }).slice(0, 6)
     }
 }

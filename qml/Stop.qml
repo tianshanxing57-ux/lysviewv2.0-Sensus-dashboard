@@ -12,25 +12,40 @@ Item {
     property bool last: false
     property string action: ""
     signal tapped()
-    width: parent ? parent.width : 0; height: aside ? 64 : 92
+    width: parent ? parent.width : 0; height: aside ? 52 : 82
 
-    Text { id: title; y: stop.aside ? (parent.height - height) / 2 : (parent.height - 64) / 2; width: stop.aside ? implicitWidth : words.width; text: stop.name; color: theme.text; font.pixelSize: 26; elide: Text.ElideRight }
+    Text {
+        id: title
+        y: stop.aside ? (parent.height - height) / 2 : 14
+        width: stop.aside ? implicitWidth : words.width
+        text: stop.name; color: theme.text; font.pixelSize: stop.aside ? 21 : 24; elide: Text.ElideRight
+    }
     Text {
         id: words
-        y: stop.aside ? (parent.height - height) / 2 : (parent.height - 64) / 2 + 35
+        y: stop.aside ? (parent.height - height) / 2 : 46
         x: stop.aside ? parent.width - width : 0
-        width: stop.aside ? Math.min(implicitWidth, parent.width - title.width - 50) : parent.width - (stop.action ? 170 : 40)
-        text: stop.detail; color: theme.text2; font.pixelSize: 23; elide: Text.ElideRight
+        width: stop.aside ? Math.min(implicitWidth, parent.width - title.width - 42) : parent.width - (stop.action ? 148 : 34)
+        text: stop.detail; color: theme.text2; font.pixelSize: stop.aside ? 19 : 18; elide: Text.ElideRight
+        horizontalAlignment: stop.aside ? Text.AlignRight : Text.AlignLeft
     }
     Rectangle {
-        width: 10; height: 10; radius: 5; visible: stop.reached || stop.warn; color: stop.warn ? theme.warn : theme.good
-        x: stop.aside ? words.x - 24 : parent.width - 14 - (stop.action ? 160 : 0); y: (parent.height - height) / 2
+        width: 10; height: 10; radius: 5; visible: stop.reached || stop.warn
+        color: stop.warn ? theme.warn : theme.good
+        x: stop.aside ? words.x - 20 : parent.width - 12 - (stop.action ? 136 : 0)
+        y: (parent.height - height) / 2
     }
-    Rectangle {
-        visible: stop.action !== ""; width: 140; height: 60; radius: 30; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-        color: press.pressed ? theme.line : theme.card
-        Text { anchors.centerIn: parent; text: stop.action; color: theme.text; font.pixelSize: 23 }
-        MouseArea { id: press; objectName: stop.objectName + "Key"; anchors.fill: parent; anchors.margins: -10; enabled: stop.action !== ""; onClicked: stop.tapped() }
+    Item {
+        visible: stop.action !== ""
+        width: 118; height: 50
+        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        Rectangle {
+            anchors.fill: parent; radius: 14
+            color: press.pressed ? theme.raised : theme.card
+            border.width: 1
+            border.color: press.pressed ? theme.borderStrong : theme.border
+        }
+        Text { anchors.centerIn: parent; text: stop.action; color: theme.text; font.pixelSize: 19; font.weight: Font.Normal }
+        MouseArea { id: press; objectName: stop.objectName + "Key"; anchors.fill: parent; anchors.margins: -8; enabled: stop.action !== ""; onClicked: stop.tapped() }
     }
-    Rectangle { y: parent.height; width: parent.width; height: 1; visible: !stop.last; color: theme.line; opacity: .6 }
+    Rectangle { y: parent.height - 1; width: parent.width; height: 1; visible: !stop.last; color: theme.border }
 }

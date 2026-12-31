@@ -4,9 +4,17 @@ import QtQuick 2.0
 Item {
     id: line
     property string credit: ""
+    property string actionLabel: ""
     signal changeAsked()
-    x: 24; y: 748; width: parent.width - 48; height: 84
-    Text { x: 12; y: 12; width: 440; elide: Text.ElideRight; text: online.where || "No town yet"; color: theme.text; font.pixelSize: 25 }
-    Text { x: 12; y: 47; text: line.credit; color: theme.text2; font.pixelSize: 20 }
-    Key { objectName: "changePlace"; anchors.right: parent.right; width: 220; height: 76; label: online.placed ? "Change town" : "Choose town"; strong: !online.placed; onTapped: line.changeAsked() }
+    x: 32; y: 748; width: parent.width - 64; height: 76
+    Text { x: 0; y: 8; width: 456; elide: Text.ElideRight; text: online.where || plane.tr("No town yet", "尚未选择城市"); color: theme.text; font.pixelSize: 26; font.weight: Font.DemiBold }
+    Text { x: 0; y: 44; width: 456; elide: Text.ElideRight; text: line.credit; color: theme.text2; font.pixelSize: 17 }
+    Key {
+        objectName: "changePlace"
+        anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+        width: 200; height: 62; fontSize: 21
+        label: line.actionLabel !== "" ? line.actionLabel : (online.placed ? plane.tr("Change town", "切换城市") : plane.tr("Choose town", "选择城市"))
+        strong: !online.placed
+        onTapped: line.changeAsked()
+    }
 }

@@ -16,45 +16,55 @@ Item {
     signal showAsked()
     property bool on: state_ === 1
 
-    property string line: state_ === 0 ? "Off" : state_ === 2 ? "Turning off" : state_ === -1 ? "It has ended. Turn it on again."
-                        : bad === 1 ? "Connected, but there is no picture" : bad === 2 ? "The picture is off, as the last start failed"
-                        : stage === 6 ? (asked ? "Asking the phone for its picture" : "Connected") : head === "" ? "Starting" : head
-    property string note: !on ? "For Android phones, by cable. Turn it on, then connect the phone. It is remembered for the next start of the car."
-                        : bad ? "The rest of Lysview works all the same. Tap Try the picture again to have it tried once more."
-                        : stage === 6 ? "Leave the picture with the car's home button." : detail
+    property string line: state_ === 0 ? plane.tr("Off", "已关闭")
+                        : state_ === 2 ? plane.tr("Turning off", "正在关闭")
+                        : state_ === -1 ? plane.tr("It has ended. Turn it on again.", "已退出，请重新开启。")
+                        : bad === 1 ? plane.tr("Connected, but there is no picture", "已连接，但无画面")
+                        : bad === 2 ? plane.tr("The picture is off, as the last start failed", "上次启动失败，画面已暂停")
+                        : stage === 6 ? (asked ? plane.tr("Asking the phone for its picture", "正在请求手机画面") : plane.tr("Connected", "已连接"))
+                        : head === "" ? plane.tr("Starting", "正在启动") : head
+    property string note: !on ? plane.tr("For Android phones, by cable. Turn it on, then connect the phone. It is remembered for the next start of the car.", "通过数据线连接安卓手机。开启后插入手机即可自动连接，并会在下次启动时记住状态。")
+                        : bad ? plane.tr("The rest of Lysview works all the same. Tap Try the picture again to have it tried once more.", "Lysview 其余功能不受影响，可点击下方按钮重试。")
+                        : stage === 6 ? plane.tr("Leave the picture with the car's home button.", "按车机实体 Home 键可退出画面。") : detail
 
     Panel {
         id: panel
-        y: 110
+        y: 104
         Stop {
             objectName: "aaStop"
             name: aa.stage === 6 && aa.phone !== "" ? aa.phone : "Android Auto"; detail: aa.line
             reached: aa.stage === 6 && !aa.bad; warn: aa.on && aa.bad > 0 || aa.state_ === -1
-            action: aa.state_ === 2 ? "" : aa.on ? "Turn off" : "Turn on"; onTapped: aa.command(30, aa.on ? 0 : 1)
+            last: !aa.on
+            action: aa.state_ === 2 ? "" : aa.on ? plane.tr("Turn off", "关闭") : plane.tr("Turn on", "开启")
+            onTapped: aa.command(30, aa.on ? 0 : 1)
         }
         Stop {
             objectName: "aaSize"
-            visible: aa.on; height: visible ? 92 : 0
-            name: "Text and buttons"; detail: aa.size + " %. From the next connection on."
-            action: "Change"; onTapped: aa.command(34, aa.size >= 140 ? 80 : Math.floor(aa.size / 10) * 10 + 10)
+            visible: aa.on; height: visible ? 82 : 0
+            name: plane.tr("Text and buttons", "文字与图标缩放")
+            detail: aa.size + " % · " + plane.tr("From the next connection on.", "下次连接生效。")
+            action: plane.tr("Change", "切换")
+            onTapped: aa.command(34, aa.size >= 140 ? 80 : Math.floor(aa.size / 10) * 10 + 10)
         }
         Stop {
             objectName: "aaFps"
-            visible: aa.on; height: visible ? 92 : 0
-            name: "Pictures per second"; detail: aa.fps + ". From the next connection on."; last: true
-            action: "Change"; onTapped: aa.command(33, aa.fps === 60 ? 30 : 60)
+            visible: aa.on; height: visible ? 82 : 0
+            name: plane.tr("Pictures per second", "帧率")
+            detail: aa.fps + " fps · " + plane.tr("From the next connection on.", "下次连接生效。"); last: true
+            action: plane.tr("Change", "切换")
+            onTapped: aa.command(33, aa.fps === 60 ? 30 : 60)
         }
     }
     Text {
         objectName: "aaNote"
-        x: 40; y: panel.y + panel.height + 24; width: parent.width - 80
-        text: aa.note; textFormat: Text.PlainText; color: theme.text2; font.pixelSize: 24; wrapMode: Text.WordWrap
+        x: 34; y: panel.y + panel.height + 18; width: parent.width - 68
+        text: aa.note; textFormat: Text.PlainText; color: theme.text2; font.pixelSize: 18; wrapMode: Text.WordWrap
     }
     Key {
         objectName: "aaKey"
         x: 24; width: parent.width - 48; anchors.bottom: parent.bottom; anchors.bottomMargin: 24
         visible: aa.on && !aa.asked; strong: aa.stage === 6
-        label: aa.bad ? "Try the picture again" : aa.stage === 6 ? "Show Android Auto" : "Try again"
+        label: aa.bad ? plane.tr("Try the picture again", "重试画面") : aa.stage === 6 ? plane.tr("Show Android Auto", "显示 Android Auto") : plane.tr("Try again", "重试")
         onTapped: if (aa.bad) aa.command(36, 1); else if (aa.stage === 6) aa.showAsked(); else aa.command(32, 1)
     }
 }

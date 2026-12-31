@@ -8,48 +8,77 @@ Item {
 
     Text {
         objectName: "weatherSays"
-        x: 60; width: parent.width - 120; y: 300; visible: !page.now
-        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: theme.text2; font.pixelSize: 28
-        text: !online.placed ? "Choose your town once. After that the weather follows the car, if the car tells where it is."
-            : online.failed ? "The weather did not come. Check that the car is online. It is tried again by itself." : "Getting the weather"
+        x: 60; width: parent.width - 120; y: 310; visible: !page.now
+        horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; color: theme.text2; font.pixelSize: 26
+        text: !online.placed ? plane.tr("Choose your town once. After that the weather follows the car, if the car tells where it is.", "请先选择所在城市；若车机提供定位，之后天气将自动跟随车辆位置。")
+            : online.failed ? plane.tr("The weather did not come. Check that the car is online. It is tried again by itself.", "暂未获取到天气数据，请检查车机网络连接，稍后将自动重试。")
+            : plane.tr("Getting the weather...", "正在获取天气...")
     }
+
     Item {
         anchors.fill: parent; visible: page.now !== null
-        Image { x: 54; y: 118; width: 128; height: 128; source: online.sky[0] + "-big" + theme.end }
-        Text { objectName: "degrees"; x: 214; y: 98; text: online.degrees; color: theme.text; font.pixelSize: 130; font.weight: Font.Light }
-        Text { objectName: "sky"; x: 440; y: 128; width: 280; text: online.sky[1]; color: theme.text; font.pixelSize: 34; elide: Text.ElideRight }
-        Text { objectName: "feels"; x: 440; y: 180; color: theme.text2; font.pixelSize: 24; text: page.now ? "Feels like " + Math.round(page.now.apparent_temperature) + "°" : "" }
-        Text { x: 440; y: 214; color: theme.text2; font.pixelSize: 24; text: page.now ? "Wind " + Math.round(page.now.wind_speed_10m) + " mph" : "" }
+
+        // Hero row
+        Row {
+            x: 34; y: 102; spacing: 24
+            Image { anchors.verticalCenter: parent.verticalCenter; width: 92; height: 92; source: online.sky[0] + "-big" + theme.end }
+            Text {
+                objectName: "degrees"
+                anchors.verticalCenter: parent.verticalCenter
+                text: online.degrees; color: theme.text; font.pixelSize: 88; font.weight: Font.Light
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                Text { objectName: "sky"; width: 320; text: online.sky[1]; color: theme.text; font.pixelSize: 28; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                Text { objectName: "feels"; color: theme.text2; font.pixelSize: 20; text: page.now ? plane.tr("Feels like ", "体感 ") + Math.round(page.now.apparent_temperature) + "°" : "" }
+                Text { color: theme.text2; font.pixelSize: 20; text: page.now ? plane.tr("Wind ", "风速 ") + Math.round(page.now.wind_speed_10m) + " mph" : "" }
+            }
+        }
+
+        // Next 7 hours
         Rectangle {
-            x: 24; y: 276; width: parent.width - 48; height: 196; radius: 34; color: theme.card
-            Repeater {
-                model: online.hours
-                Item {
-                    objectName: "hour" + index
-                    x: 14 + index * 96; width: 96; height: parent.height
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: modelData[0]; color: theme.text2; font.pixelSize: 22 }
-                    Image { anchors.horizontalCenter: parent.horizontalCenter; y: 54; width: 48; height: 48; source: modelData[1] + theme.end }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 110; text: modelData[2]; color: theme.text; font.pixelSize: 28 }
-                    Text { anchors.horizontalCenter: parent.horizontalCenter; y: 152; text: modelData[3]; color: theme.text2; font.pixelSize: 20 }
+            x: 24; y: 244; width: parent.width - 48; height: 196; radius: 18
+            color: theme.card; border.width: 1; border.color: theme.border
+            Row {
+                x: 14; width: parent.width - 28; height: parent.height
+                Repeater {
+                    model: online.hours
+                    Item {
+                        objectName: "hour" + index
+                        width: (parent.width) / Math.max(1, online.hours.length); height: parent.height
+                        Column {
+                            anchors.centerIn: parent; spacing: 10
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[0]; color: theme.text2; font.pixelSize: 18 }
+                            Image { anchors.horizontalCenter: parent.horizontalCenter; width: 38; height: 38; source: modelData[1] + theme.end }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[2]; color: theme.text; font.pixelSize: 22; font.weight: Font.DemiBold }
+                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: modelData[3]; color: theme.main; font.pixelSize: 16 }
+                        }
+                    }
                 }
             }
         }
+
+        // Next 3 days
         Panel {
-            y: 490
+            y: 462
             Repeater {
                 model: online.days
                 Item {
                     objectName: "day" + index
-                    width: parent.width; height: 68
-                    Text { x: 0; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: theme.text; font.pixelSize: 26 }
-                    Image { x: 168; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 42; source: modelData[1][0] + theme.end }
-                    Text { x: 228; anchors.verticalCenter: parent.verticalCenter; text: modelData[1][1]; color: theme.text2; font.pixelSize: 23 }
-                    Text { x: 408; anchors.verticalCenter: parent.verticalCenter; text: modelData[2]; color: theme.text2; font.pixelSize: 23 }
-                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: modelData[3]; color: theme.text; font.pixelSize: 26 }
-                    Rectangle { y: parent.height; width: parent.width; height: 1; visible: index < 2; color: theme.line; opacity: .6 }
+                    width: parent.width; height: 70
+                    Text { x: 0; width: 150; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; color: theme.text; font.pixelSize: 21; font.weight: Font.DemiBold }
+                    Row {
+                        x: 156; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                        Image { width: 28; height: 28; anchors.verticalCenter: parent.verticalCenter; source: modelData[1][0] + theme.end }
+                        Text { width: 156; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData[1][1]; color: theme.text2; font.pixelSize: 21 }
+                    }
+                    Text { x: 356; anchors.verticalCenter: parent.verticalCenter; text: modelData[2]; color: theme.main; font.pixelSize: 19 }
+                    Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: modelData[3]; color: theme.text; font.pixelSize: 21 }
+                    Rectangle { y: parent.height - 1; width: parent.width; height: 1; visible: index < online.days.length - 1; color: theme.border }
                 }
             }
         }
     }
-    Place { credit: "Weather by Open-Meteo.com"; onChangeAsked: page.placeAsked() }
+
+    Place { credit: plane.tr("Weather by Open-Meteo.com", "天气数据来源：Open-Meteo.com"); onChangeAsked: page.placeAsked() }
 }
