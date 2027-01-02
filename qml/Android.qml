@@ -24,7 +24,7 @@ Item {
                         : stage === 6 ? (asked ? plane.tr("Asking the phone for its picture", "正在请求手机画面") : plane.tr("Connected", "已连接"))
                         : head === "" ? plane.tr("Starting", "正在启动") : head
     property string note: !on ? plane.tr("For Android phones, by cable. Turn it on, then connect the phone. It is remembered for the next start of the car.", "通过数据线连接安卓手机。开启后插入手机即可自动连接，并会在下次启动时记住状态。")
-                        : bad ? plane.tr("The rest of Lysview works all the same. Tap Try the picture again to have it tried once more.", "Lysview 其余功能不受影响，可点击下方按钮重试。")
+                        : bad ? plane.tr("The rest of CarPlay+ works all the same. Tap Try the picture again to have it tried once more.", "CarPlay+ 其余功能不受影响，可点击下方按钮重试。")
                         : stage === 6 ? plane.tr("Leave the picture with the car's home button.", "按车机实体 Home 键可退出画面。") : detail
 
     Panel {

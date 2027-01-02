@@ -160,10 +160,10 @@ Item {
     property string next: {
         if (car < 0) return tr("Nothing was changed. CarPlay goes on as the car has it.", "未作任何修改，CarPlay 保持原厂行为。")
         if (live < 0) return tr("If it stays like this, unplug the iPhone and connect it again.", "若持续如此，请拔下并重新连接 iPhone。")
-        if (size === 1) return tr("Leave Lysview open, unplug the iPhone and connect it again for full size.", "保持 Lysview 打开，重插 iPhone 后将切换为全屏尺寸。")
-        if (size === 3) return tr("Leave Lysview open, unplug the iPhone and connect it again for the car's size.", "保持 Lysview 打开，重插 iPhone 后将恢复原厂尺寸。")
-        if (size === 2) return tr("Use CarPlay only in Lysview now. The car's own CarPlay view may stay black.", "请仅在 Lysview 内使用 CarPlay，原厂 CarPlay 界面可能保持黑屏。")
-        return tr("Full size is remembered each time Lysview starts, until you choose the car's size.", "全屏尺寸将被记住并在每次启动 Lysview 时自动启用。")
+        if (size === 1) return tr("Leave CarPlay+ open, unplug the iPhone and connect it again for full size.", "保持 CarPlay+ 打开，重插 iPhone 后将切换为全屏尺寸。")
+        if (size === 3) return tr("Leave CarPlay+ open, unplug the iPhone and connect it again for the car's size.", "保持 CarPlay+ 打开，重插 iPhone 后将恢复原厂尺寸。")
+        if (size === 2) return tr("Use CarPlay only in CarPlay+ now. The car's own CarPlay view may stay black.", "请仅在 CarPlay+ 内使用 CarPlay，原厂 CarPlay 界面可能保持黑屏。")
+        return tr("Full size is remembered each time CarPlay+ starts, until you choose the car's size.", "全屏尺寸将被记住并在每次启动 CarPlay+ 时自动启用。")
     }
 
     Rectangle {
