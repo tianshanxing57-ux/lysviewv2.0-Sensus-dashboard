@@ -5,7 +5,6 @@
  * The start-up is SPAppstore's, which runs on a car. */
 #include "view.h"
 #include "args.h"
-#include "web.h"
 
 void operator delete(void *) noexcept {}                 /* nothing here is ever freed */
 void operator delete(void *, unsigned int) noexcept {}
@@ -66,7 +65,6 @@ extern "C" int ihu_main(void)
   int rc = QGuiApplication::exec();
   carplay_end();
   android_end();
-  web_command_in(WEB_OPEN, 0);
   LOG("[view] exit %d", rc);
   Sleep(400);
   return rc;

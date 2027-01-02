@@ -52,12 +52,11 @@ def compile_all(cc, flags, sources, objdir):
 
 
 def program():
-    """Lysview.exe, the window, Web.exe, the browser, and Auto.exe, Android Auto"""
+    """Lysview.exe, the window, and Auto.exe, Android Auto"""
     tc = toolchain.Ihu(SDK, OUT)
     view, web = os.path.join(HERE, "view"), os.path.join(HERE, "web")
     tc.imports("coredll", [os.path.join(SDK, "spec", "coredll.spec"), os.path.join(view, "coredll_more.spec")])
     flags = tc.cflags + ["-Wall", "-Wextra", "-Wframe-larger-than=3900", "-I" + os.path.join(HERE, "ihu", "libc"), "-ffile-prefix-map=%s=." % HERE, '-DAPP_VERSION="%s"' % CONF["VersionName"], '-DAPP_NAME="%s"' % CONF["ApplicationName"]]
-    exes = []
     if ONLY:
         tc.cxx_imports("qt", os.path.join(view, "qt.imports"))
         objdir = os.path.join(OUT, "view")
@@ -66,15 +65,13 @@ def program():
         parts = lambda *names: [os.path.join(view, n) for n in names]
         objects = compile_all(tc.cc, flags, parts("carplay.c", "h264.c", "screen.c", "start.c", "util.c", "video.c") + [os.path.join(APP, "none.c")], objdir) + compile_all(tc.cxx, flags + tc.cxxflags, parts("main.cpp", "shell.cpp"), objdir)
         return [tc.link(CONF["ViewProcess"], objects, ["coredll", "qt"])]
-    for exe, folder, libs, more in ((CONF["ViewProcess"], view, "qt", [os.path.join(web, "firewall.c"), os.path.join(web, "certificates.c")]), ("Web.exe", web, "webqt", [os.path.join(view, "util.c")])):
-        tc.cxx_imports(libs, os.path.join(folder, "qt.imports"))
-        objdir = os.path.join(OUT, os.path.basename(folder))
-        shutil.rmtree(objdir, ignore_errors=True)
-        os.makedirs(objdir)
-        c = compile_all(tc.cc, flags, sorted(glob.glob(folder + "/*.c")) + more, objdir)
-        cxx = compile_all(tc.cxx, flags + tc.cxxflags, sorted(glob.glob(folder + "/*.cpp")), objdir)
-        exes.append(tc.link(exe, c + cxx, ["coredll", libs]))
-    return exes + [auto_program()]
+    tc.cxx_imports("qt", os.path.join(view, "qt.imports"))
+    objdir = os.path.join(OUT, "view")
+    shutil.rmtree(objdir, ignore_errors=True)
+    os.makedirs(objdir)
+    c = compile_all(tc.cc, flags, sorted(glob.glob(view + "/*.c")) + [os.path.join(web, "firewall.c"), os.path.join(web, "certificates.c")], objdir)      # web/: letting a question out
+    cxx = compile_all(tc.cxx, flags + tc.cxxflags, sorted(glob.glob(view + "/*.cpp")), objdir)
+    return [tc.link(CONF["ViewProcess"], c + cxx, ["coredll", "qt"]), auto_program()]
 
 
 # Auto.exe, from auto/: the lists and flags are those of Android Auto+'s build.py

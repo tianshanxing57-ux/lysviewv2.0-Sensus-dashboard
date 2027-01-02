@@ -63,21 +63,10 @@ const u8 *video_take(const u8 **uv, int *w, int *h, int *fresh);
 
 /* ---- screen.c ---- */
 int screen_start(void);
-enum { SCREEN_PHONE, SCREEN_WEB, SCREEN_ANDROID };
+enum { SCREEN_PHONE, SCREEN_ANDROID };
 void screen_place(int x, int y, int w, int h, int whose);
 void screen_draw(void);
 extern volatile unsigned screen_drawn;
-
-/* ---- web.c ---- */
-extern volatile int web_state;                         /* web.h: WEB_... */
-void web_command_in(int what, int value);
-void web_beat(void);                                   /* a hundred times a second */
-unsigned web_picture(void);                            /* the number of the newest picture, 0: none */
-int web_progress(void);
-int web_typing(void);
-unsigned web_text(const u16 **url, const u16 **title); /* counts up when they are new */
-const u32 *web_take(int *w, int *h, int *fresh);       /* drawing thread; then web_taken */
-void web_taken(void);
 
 /* ---- android.c ---- */
 enum { ANDROID_ENDED = -1, ANDROID_OFF, ANDROID_ON, ANDROID_ENDS };      /* ENDED: by itself; ENDS: it closes things, up to eight seconds */
@@ -97,19 +86,19 @@ extern char car_says[220];                             /* numbers for qml/Car.qm
 void car_beat(void);
 void car_normal(void);
 /* ---- unit.cpp ---- */
-int unit_start(void *block);                           /* web_block; again for each start of the browser; 0: no site can be registered */
+int unit_start(void *block);                           /* site_block (site.h); 0: no site can be registered */
 void unit_beat(void);
 /* ---- online.c ---- */
 int firewall_open(void);                               /* ../web/firewall.c */
 int certificates(const wchar_t *path, const char **why);      /* ../web/certificates.c */
 extern int online_granted;
 extern char online_at[32];                                /* the car's position as the unit has it, "": not known */
-extern u16 online_kept[160], online_chosen[160];
+extern u16 online_kept[160], online_chosen[160], online_fuel[160];
 void online_start(void);
 void online_ask(int site);
-void online_beat(int free);
+void online_beat(void);
 void online_road(void *engine);                        /* unit.cpp */
-void online_keep(int which, int c);                    /* 0 the town, 1 the choices */
+void online_keep(int which, int c);                    /* 0 the town, 1 the choices, 2 the fuel prices */
 void place_beat(void);
 
 void unit_end(void);                                   /* gives the site back */

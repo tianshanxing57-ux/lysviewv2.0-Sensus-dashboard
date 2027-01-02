@@ -22,4 +22,3 @@ No vehicle software, CarPlay implementation or Qt libraries are included.
 
 ca.pem is Mozilla's list of certificate authorities, as the Python package certifi has it: Mozilla Public License 2.0, https://mozilla.org/MPL/2.0/.
 How a site is registered with the unit was found by aaayd for SPAppstore.
-JPEG pictures are decoded by stb_image by Sean Barrett and others (public domain, https://github.com/nothings/stb).

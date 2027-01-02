@@ -1,4 +1,4 @@
-// Lysview - the keyboard of the browser. A key tells its character; 8 is backspace, 13 the last key.
+// Lysview - the keyboard for typing a town. A key tells its character; 8 is backspace, 13 the last key.
 import QtQuick 2.0
 
 Item {

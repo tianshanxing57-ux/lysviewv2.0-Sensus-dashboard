@@ -1,21 +1,21 @@
 /* online.c - lets the page's own questions out to the internet (qml/Online.qml), and tells it where the car is. On the window's thread.
  *
- * The page asks with Qt's XMLHttpRequest. Before that the unit has to know the site (unit.cpp), as with the browser, this program needs leave from
+ * The page asks with Qt's XMLHttpRequest. Before that the unit has to know the site (unit.cpp), this program needs leave from
  * the unit's firewall (../web/firewall.c), and Qt needs to know who may vouch for a site (certificates.c). Only the sites below can be asked.
  *
  * The position comes from the unit's QtVictoriaIF.dll (QVICIFLocation), read out of that library: the listener's second function gets latitude and
  * longitude (or the other way round), three short numbers, eight bytes, and the satellites. Read only, and never written into the log. */
 #include "unit.h"
-#include "web.h"
+#include "site.h"
 
-static const char *const sites[] = { "", "api.open-meteo.com", "geocoding-api.open-meteo.com", "storelocator.asda.com", "fuelprices.esso.co.uk", "www.sgnretail.uk", "fuel.motorfuelgroup.com",
-                                     "api.sainsburys.co.uk", "www.bp.com", "jetlocal.co.uk" };
+static const char *const sites[] = { "", "api.open-meteo.com", "geocoding-api.open-meteo.com", "datacenter-web.eastmoney.com" };
 int online_granted;                                       /* the site the page may ask now, 0: none */
 char online_at[32];
 u16 online_kept[160];                                     /* what the page wants remembered: the town, the fuel */
 u16 online_chosen[160];                                   /* the owner's choices for the page */
+u16 online_fuel[160];                                     /* the last fuel prices that came */
 static int wanted, given;
-static web_block *b;
+static site_block *b;
 static volatile int prepared;
 
 static DWORD prepare(void *unused)                     /* takes a moment, so not on the window's thread */
@@ -39,19 +39,19 @@ void online_ask(int site)                                 /* 0: done */
   else online_granted = LOAD(b->site_told) == b->site_asked ? site : 0;
 }
 
-void online_beat(int free)                                /* free: the browser does not need the unit's leave for a site of its own */
+void online_beat(void)
 {
   static int begun;
-  if (!wanted || !free) {
+  if (!wanted) {
     if (given) unit_end();
     given = online_granted = 0;
     return;
   }
   if (!begun) { begun = 1; thread_start("internet", prepare, 0, 0, 251); }
   if (!LOAD(prepared)) return;
-  if (!b) b = ihu_alloc(offsetof(web_block, pixels));
+  if (!b) b = ihu_alloc(sizeof *b);
   if (!b) return;
-  if (!given) { memset(b, 0, offsetof(web_block, pixels)); if (!unit_start(b)) { given = online_granted = wanted; return; } }      /* it is tried all the same */
+  if (!given) { memset(b, 0, sizeof *b); if (!unit_start(b)) { given = online_granted = wanted; return; } }      /* it is tried all the same */
   if (given != wanted) {
     given = wanted; online_granted = 0;
     fmt(b->site, sizeof b->site, "%s", sites[given]);
@@ -62,7 +62,7 @@ void online_beat(int free)                                /* free: the browser d
 }
 
 /* ---- what the page wants remembered: 0 begins, characters, -1 ends. ---- */
-static struct { const wchar_t *file; u16 *text, next[160]; int n; } notes[2] = { { L"town", online_kept, { 0 }, 0 }, { L"choices", online_chosen, { 0 }, 0 } };
+static struct { const wchar_t *file; u16 *text, next[160]; int n; } notes[3] = { { L"town", online_kept, { 0 }, 0 }, { L"choices", online_chosen, { 0 }, 0 }, { L"fuel", online_fuel, { 0 }, 0 } };
 static wchar_t *kept_file(int which) { static wchar_t w[300]; wsprintfW(w, L"%s%s", g_data, notes[which].file); return w; }
 void online_keep(int which, int c)
 {
@@ -76,12 +76,12 @@ void online_keep(int which, int c)
     memcpy(notes[which].text, text, sizeof notes[which].next);
     HANDLE f = CreateFileW(kept_file(which), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
     if (f != INVALID_HANDLE_VALUE) { WriteFile(f, text, (DWORD)*n * 2, &got, 0); CloseHandle(f); }
-    LOG("[online] the %s: %s", which ? "choices" : "town", got == (DWORD)*n * 2 ? "kept" : "not kept");
+    LOG("[online] the %s: %s", which == 2 ? "fuel prices" : which ? "choices" : "town", got == (DWORD)*n * 2 ? "kept" : "not kept");
   }
 }
 void online_start(void)
 {
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 3; i++) {
     DWORD got = 0;
     HANDLE f = CreateFileW(kept_file(i), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
     if (f == INVALID_HANDLE_VALUE) continue;

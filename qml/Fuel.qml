@@ -1,4 +1,4 @@
-// Lysview - built-in Changzhou, Jiangsu ceiling fuel prices (matching the 2.2.0 simulator).
+// Lysview - Changzhou's (Jiangsu's) ceiling fuel prices, see Online.qml.
 import QtQuick 2.0
 
 Item {
@@ -20,7 +20,7 @@ Item {
                 Text { y: 9; text: plane.zh ? page.chosenObj.zh : page.chosenObj.en; color: theme.text; font.pixelSize: 23; font.weight: Font.DemiBold }
             }
             Text { text: plane.tr("Changzhou, Jiangsu (Ceiling price)", "江苏常州（最高零售限价）"); color: theme.text2; font.pixelSize: 19 }
-            Text { text: plane.tr("Effective 2026-12-24 24:00", "执行时间：2026-12-24 24:00"); color: theme.text2; opacity: 0.85; font.pixelSize: 17 }
+            Text { text: plane.tr("Effective ", "执行时间：") + online.fuelData.date + " 24:00"; color: theme.text2; opacity: 0.85; font.pixelSize: 17 }
         }
 
         Column {
@@ -63,7 +63,7 @@ Item {
                 objectName: "fuelRow" + index
                 property bool chosen: modelData.code === online.fuel
                 property bool rowUp: modelData.delta > 0
-                width: parent.width; height: 66
+                width: parent ? parent.width : 0; height: 66
                 Rectangle { x: 0; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: 4; color: theme.main; visible: parent.chosen }
                 Rectangle { anchors.fill: parent; radius: 10; color: theme.raised; opacity: 0.5; visible: rowPress.pressed }
                 Text {
@@ -107,13 +107,16 @@ Item {
     Column {
         x: 34; y: 706; width: parent.width - 68; spacing: 8
         Text {
+            objectName: "fuelState"
             width: parent.width; wrapMode: Text.WordWrap
-            text: plane.tr("Jiangsu DRC 2026 #22 · Next window: 2027-01-08 24:00", "江苏发改委 2026年第22号 · 下次调价窗口：2027-01-08 24:00")
+            text: online.fuelOf > 0 ? plane.tr("Updated online", "已联网更新")
+                : online.fuelFailed > 0 ? plane.tr("Not updated: showing the last prices there were. It is tried again by itself.", "暂未更新成功，显示的是已保存的价格，稍后自动重试。")
+                : plane.tr("Getting the prices...", "正在更新油价...")
             color: theme.text; font.pixelSize: 19
         }
         Text {
             width: parent.width; wrapMode: Text.WordWrap
-            text: plane.tr("*98# is market-priced (reference). Built-in Changzhou data; UK feeds disabled.", "*98号汽油由企业自主定价（此为参考价）。当前为内置基准价，不请求英国油价站点。")
+            text: plane.tr("Source: Eastmoney data centre. The price at the pump is what counts.", "数据来源：东方财富数据中心。实际价格以加油站标价为准。")
             color: theme.text2; font.pixelSize: 16
         }
     }

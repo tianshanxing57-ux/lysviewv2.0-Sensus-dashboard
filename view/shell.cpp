@@ -6,7 +6,6 @@
  * Built with ihu/toolchain.py and no Qt headers, so the object that receives Qt signals has its
  * meta-object written out by hand below (what moc would generate for a class with a signal and seven slots). */
 #include "view.h"
-#include "web.h"
 #include "../auto/link.h"
 
 /* ---- meta-object of ViewShell ------------------------------------------------ */
@@ -98,8 +97,6 @@ bool shell_plain()
   return plain;
 }
 
-enum { WEB_TOP = 100 };                                  /* where the page begins in the app: below qml/Browser.qml's address line */
-
 /* ---- the handshake --------------------------------------------------------------- */
 
 class ViewShell : public QObject {
@@ -181,7 +178,7 @@ public:
   {
     if (!a || !a[1] || !a[2]) return;
     int what = *(int *)a[1], v = *(int *)a[2];
-    if (what < WEB_CHAR || (what >= 20 && what < 60 && what != 40)) LOG("[view] button %d, %d", what, v);      /* not what is typed */
+    if (what < 11 || (what >= 20 && what < 60 && what != 40 && what != 46)) LOG("[view] button %d, %d", what, v);      /* not what is typed */
     if (what == 1) carplay_resize(v);
     else if (what == 2) carplay_show(v);
     else if (what == 3) carplay_press();
@@ -197,16 +194,9 @@ public:
     else if (what == 37 && v >= 1 && v <= 3) android_command(LINK_KEY, v);
     else if (what == 40) online_keep(0, v);
     else if (what == 45) online_keep(1, v);
+    else if (what == 46) online_keep(2, v);
     else if (what == 41) { online_road(view->engine()); online_ask(v); set("granted", online_granted); }
     else if (what >= 60 && what <= 63) android_command(LINK_FINGER + what - 60, v);
-    else if (what >= WEB_OPEN && what <= WEB_HEIGHT) {
-      if (what == WEB_OPEN && v) online_beat(0);
-      if (what == WEB_OPEN && v != 0) web_height = v;
-      if (what == WEB_HEIGHT) web_height = v;
-      web_command_in(what, what == WEB_OPEN && v ? 1 : v);
-      if (what == WEB_OPEN) { web_open = v != 0; web_command_in(WEB_HEIGHT, web_height); }
-      if (what == WEB_OPEN || what == WEB_HEIGHT) show();
-    }
   }
 
   /* the QML is there: show the window if the unit already gave the app its place */
@@ -214,7 +204,7 @@ public:
   {
     loaded = true;
     online_start();
-    set_text("kept", online_kept); set_text("chosen", online_chosen);
+    set_text("kept", online_kept); set_text("chosen", online_chosen); set_text("fuelKept", online_fuel);
     beat = startTimer(10, Qt::CoarseTimer);
     if (!sysui) {                                      /* no way to ask the unit: just show it */
       last.x = 10; last.y = 56; last.width = 748; last.height = 856; last.layoutState = 4;
@@ -259,12 +249,10 @@ public:
     bool full = last.layoutState == 4;
     carplay_full(full);
     shown = full && carplay_live == LIVE_YES ? carplay_w * 4096 + carplay_h : 0;
-    bool web = full && !shown && web_open && web_state >= WEB_LOADING;
     bool android = android_picture();
-    web_shown = web; android_shown = android;
+    android_shown = android;
     android_show(full && !shown && android_page);
     if (shown) screen_place(carplay_x, carplay_y, carplay_w, carplay_h, SCREEN_PHONE);
-    else if (web) screen_place(last.x, last.y + WEB_TOP, WEB_W, web_height, SCREEN_WEB);
     else if (android) screen_place(last.x, last.y, last.width, last.height, SCREEN_ANDROID);
     else screen_place(0, 0, 0, 0, 0);
     set("androidShown", android);
@@ -290,24 +278,17 @@ protected:
   }
 
 private:
-  /* a hundred times a second: whether what is shown has changed, and the browser, which is another program. Five times a second: how things
+  /* a hundred times a second: whether what is shown has changed. Five times a second: how things
    * stand. The phone's pictures do not wait for this: see onPicture */
   void onBeat()
   {
     if (shown != (last.layoutState == 4 && carplay_live == LIVE_YES ? carplay_w * 4096 + carplay_h : 0)) show();
     if (!video_came) onPicture();                      /* only where its signal could not be connected */
-    web_beat();
-    online_beat(!web_open);
-    if (web_shown != (web_open && last.layoutState == 4 && !shown && web_state >= WEB_LOADING)) show();
-    if (web_shown && allowed && web_seen != web_picture()) { web_seen = web_picture(); view->quickWindow()->update(); }
+    online_beat();
     if (android_shown != android_picture()) show();
     if (opened && allowed && !changing && GetTickCount() - opened >= OPEN_MS) onFull();
     if (beats++ % 20) return;
     comeBack();
-    set("webState", web_state); set("webProgress", web_progress()); set("webTyping", web_typing());
-    const u16 *url = 0, *title = 0;
-    unsigned text = web_text(&url, &title);
-    if (text != web_words && url) { web_words = text; set_text("webUrl", url); set_text("webTitle", title); }
     set("car", carplay_link); set("size", carplay_size); set("live", carplay_live);
     set("look", look_state); set("accent", accent_state); set("picture", own_picture);
     if (beats % 100 == 1) { car_beat(); set_ascii("carSays", car_says); place_beat(); set_ascii("at", online_at); }
@@ -374,8 +355,6 @@ private:
   unsigned beats, seen;
   int coming = 0;                                      /* 1: the signal of a new picture is on its way to onPicture */
   int shown;                                           /* the size of the picture that is on the screen, 0: none */
-  bool web_open = false, web_shown = false;            /* the browser's page is open; its picture is on the screen */
-  int web_height = 0;
   enum { OPEN_MS = 600 };                              /* the unit is still moving things until then; by hand it was never faster */
   unsigned left = 0, free_since = 0, born = GetTickCount();      /* see comeBack() */
   int asks = 0;
@@ -384,7 +363,6 @@ public:
   bool by_car = false;
 private:
   unsigned opened = 0;                                 /* since when it is small and wants to be full, 0: it does not */
-  unsigned web_seen = 0, web_words = 0;
   bool android_page = false, android_shown = false;    /* the page for its picture is open; the picture is there */
   unsigned android_seen = 0;
   link_state android = link_state();

@@ -1,4 +1,4 @@
-/* certificates.c - tells Qt who may vouch for a site: Mozilla's list, ca.pem. For the browser and for the window (../view/online.c).
+/* certificates.c - tells Qt who may vouch for a site: Mozilla's list, ca.pem. For the window (../view/online.c).
  *
  * Read here and handed over as bytes: given the path, a car's Qt took nothing from it. The names are looked up at run time, as a name that a
  * unit does not have would keep the whole program from starting. */

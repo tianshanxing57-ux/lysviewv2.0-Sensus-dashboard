@@ -1,195 +1,151 @@
-# Lysview
+# CarPlay+
 
-<p align="center">
-  <a href="https://northdial.netlify.app"><img src="art/northdial-banner.webp" width="860" alt="Enjoying Lysview? Why not try Northdial? Fullscreen CarPlay for your Volvo and maps in your driver display. Installation help and ongoing support included. northdial.netlify.app"></a>
-</p>
+适用于 Volvo SPA Sensus 车机（IHU 3.2）的仪表主页应用：**CarPlay 和 Android Auto 全屏显示**（748 × 856 像素，原厂为 748 × 480），主页带 S60 立体车模、天气、油价和车况。只用车机本身，不需要转接盒或第二台电脑。
 
-<p align="center">
-  <a href="https://paypal.me/Zephyre195"><img src="art/donate.svg" width="860" alt="Enjoying Lysview? Help fund new features and bug fixes. Donate with PayPal"></a><br>
-  <sub><b>Your donation helps the development of new features and bug fixes.</b><br>Lysview is free for everyone. Donating is optional, and does not buy a particular feature, support or early access.</sub>
-</p>
-
-A dashboard for Volvo SPA Sensus head units that opens **CarPlay** and **Android Auto in full view**: 748 × 856 pixels
-instead of the car's own 748 × 480, with nothing but the head unit itself. No adapter, no second computer.
-
-There are three apps here. **Install one**, the one for your head unit:
-
-| App | Head unit | |
-|---|---|---|
-| **Lysview** | IHU 3.2 | CarPlay, Android Auto and the dashboard, as on this page |
-| **[Lysview for IHU 3.0](ihu30/README.md)** (beta) | IHU 3.0 | CarPlay and a simple home screen, by kaamo5 |
-| **[Lysview CarPlay](carplay/README.md)** | IHU 3.2 | CarPlay in full view, and nothing else |
-
-Lysview has:
-
-* **CarPlay**, with up to 60 pictures a second
-* **Android Auto** by cable, from aaayd's Android Auto+
-* **The car**: doors, tailgate, windows, tyres, fuel and distance, with a message when a door is open or a tyre is low
-* **The weather** and **the cheapest fuel** near the car (Great Britain)
-* **News**, **Wikipedia** and a **Browser**, and **Lights off**, a small puzzle
-* a light and a dark look that follow the car, and five button colours
+本项目是 [Lysview](https://github.com/Zephyre195/lysviewv2.0)（作者 Zephyre195）的修改版。
 
 > [!CAUTION]
-> **Installing unofficial software can permanently damage your car's head unit.** This software is provided as is, with no
-> warranty. You use it entirely at your own risk, and the authors accept no responsibility for any damage.
-
-This is a personal project, updated for what its author wants to use. There is no promise of support, of fixes or of further versions.
+> **安装非官方软件可能永久损坏车机。** 本软件按现状提供，不作任何担保，风险自负。
+> 本修改版目前**只在电脑上用 Qt 5.1.1 测试过界面，还没有在真车上试过**。首次使用请在停车状态下进行。
 
 > [!IMPORTANT]
-> **This project is not affiliated with Volvo, Apple or Google in any way**, and **no Volvo VBF files or firmware are included or will be
-> provided.** The VBF you build here contains only this app.
+> 本项目与 Volvo、Apple、Google **没有任何关联**，也**不包含、不提供任何 Volvo VBF 文件或固件**。按下文打包出的 VBF 只含本应用。
 
-## What you need
+## 功能
 
-* A Volvo with an **IHU 3.2** head unit, with CarPlay already enabled for an iPhone, or an Android phone with Android Auto. With any other CarPlay program than the one it was made
-  for, Lysview changes nothing and says so.
-  **For an IHU 3.0**, use [Lysview for IHU 3.0](ihu30/README.md). For Android Auto on a 3.0, use aaayd's
-  [Android Auto+](https://github.com/aaayd/SPAppstore-Repo).
-* A USB stick formatted as **FAT32**.
-* A computer with Python 3.9 or newer and an internet connection.
+* **CarPlay** 全屏显示，最高每秒 60 帧
+* **Android Auto** 有线连接（来自 aaayd 的 Android Auto+）
+* **3D 车模**：拖动可旋转，可切换前 3/4、正侧、正前、后 3/4、正后视角；点「行驶」显示车轮转动和气流动画
+* **车况**：车门、尾门、车窗、胎压、续航里程，车门未关或胎压低时提醒
+* **天气**：中国气象局 GRAPES 模型（经 Open-Meteo），含逐小时和未来 3 天预报
+* **油价**：常州 92#、95#、89# 汽油和 0# 柴油，联网自动更新
+* 中英文界面（默认中文），明暗外观可跟随车辆，五种按键颜色
 
-## Install it with Homebrew
+## 与原版 Lysview 的区别
 
-The easy way, if the car has [Homebrew](https://github.com/aaayd/SPAppstore), aaayd's app store for these head units:
+修改时间：2026 年 12 月至 2027 年 1 月。
 
-1. In Homebrew, open **Repositories**, tap **Add repository** and type `Zephyre195/lysviewv2.0`.
-2. Open **Apps**, choose the one for your head unit and tap **Install**. Homebrew greys out those for another. New versions show up there as an update.
+* 应用改名为 CarPlay+，更换图标
+* 主页按新设计重做：3D 车模、天气和油价标签、CarPlay 与续航卡片、车况概览
+* 增加中文界面
+* 天气改用中国气象局模型
+* 英国加油站油价改为常州最高零售限价（联网更新）
+* 删除新闻、维基百科、浏览器和关灯游戏
+* 取消开机欢迎动画
 
-Install only one of them: they use the same parts of the car's CarPlay.
+## 需要什么
 
-* **If Lysview was installed from a USB stick**, Homebrew leaves it alone. Remove it from the car first, then install it in Homebrew.
-* The app **QwenPlay** from another repository has the same app number as Lysview. A car can have only one of the two, and Homebrew may offer one as an update of the other: do not take it.
+* 配备 **IHU 3.2** 车机的 Volvo，iPhone 用户需车辆已开通 CarPlay；安卓用户需支持 Android Auto 的手机。车机上的 CarPlay 程序版本与本应用不匹配时，应用不做任何改动，并给出提示。
+* IHU 3.0 车机请看 [Lysview for IHU 3.0](ihu30/README.md)（原版，测试阶段）。
 
-The rest of this page is for a USB stick instead, for a car without Homebrew.
+## 用 Homebrew 安装（推荐）
 
-## 1. Get the file for the USB stick
+车上装有 [Homebrew](https://github.com/aaayd/SPAppstore)（aaayd 开发的车机应用商店）时：
 
-**Ready-made files are in [Releases](https://github.com/Zephyre195/lysviewv2.0/releases)**: take the `.vbf` of the app for your head unit and go on with step 2. They have the version
-letters `AA`. If the car says that *a newer version is installed*, build the file yourself, with higher letters:
+1. 如果以前用 U 盘装过 Lysview，先从车机上删掉。
+2. 在 Homebrew 中打开 **Repositories** → **Add repository**，输入 `tianshanxing57-ux/lysviewv2.0-Sensus-dashboard`。
+3. 打开 **Apps**，选择 **CarPlay+** 的最新版本，点 **Install**。
 
-Download this repository (**Code**, **Download ZIP**, then unpack it) or clone it. In its folder:
+注意：
+
+* CarPlay+ 与原版 Lysview、QwenPlay 使用同一个应用编号，车上只能有其中一个。建议移除原版的仓库源，避免被它的更新覆盖。
+* 清单里的 [Lysview CarPlay](carplay/README.md) 和 Lysview for IHU 3.0 是原版应用，本项目未修改。不要和 CarPlay+ 同时安装。
+
+## 用 U 盘安装
+
+需要一个 **FAT32** 格式的 U 盘，以及一台装有 Python 3.9 或更新版本、能联网的电脑。
+
+在项目目录中运行：
 
 ```sh
 pip install ziglang pillow certifi
-```
-
-```sh
 python build.py usb AA
 ```
 
-This makes one file, `build/usb/Lysview_v2.1.0.vbf`. For the other two apps it is `python build.py ihu30 usb AA` or `python build.py carplay usb AA`, and the file is in `build/ihu30/usb` or
-`build/carplay/usb`.
+生成的文件是 `build/usb/CarPlay_v2.3.0.vbf`。
 
-`AA` are the version letters: two capital letters. The car skips a file whose letters it already has, so **use higher ones for
-every new file** (`AB`, `AC`, ... `BA`). Other community apps installed from USB can use the same part number (31667039), so also
-go higher than the letters you used for those.
+`AA` 是版本字母（两个大写字母）。车机会跳过已经装过的字母，所以**每次打包都要用更靠后的字母**（`AB`、`AC` ……）。
 
-## 2. Install it from the USB stick
+1. 把 `.vbf` 文件复制到 U 盘**根目录**，删掉 U 盘里其他 `.vbf` 文件。
+2. U 盘插入车机，车机会提示 **Gracenote** 更新，这就是本应用，点安装。
+3. 安装完成后保持 U 盘插着，锁车等待 **4–5 分钟**。
+4. 解锁并开机，在应用列表中确认出现 **CarPlay+**，然后拔出 U 盘。
 
-1. Copy the `.vbf` file to the **root** of the USB stick, not into a folder. Remove any other `.vbf` files from the stick.
-2. Plug the stick into the car.
-3. The car offers a **Gracenote** update. That is this app: install it.
-4. When it has finished installing, leave the USB stick in, lock the car and leave it for **4-5 minutes**.
-5. Unlock the car and turn it back on. Check that **Lysview** is among your apps.
-6. Once you see it there, you can take out the USB stick.
+不要和 Phone View、CarPlay Full、Android Auto+ 同时打开，它们占用车机的同一部分。
 
-It takes the place of an earlier Lysview. **Do not have Phone View, CarPlay Full or Android Auto+ open beside it**: they use the same parts of the head unit.
-
-If the car says *"a newer version is installed"*, build the file again with higher letters.
-
-## Using it
+## 使用
 
 ### CarPlay
 
-1. Open Lysview. It goes to full view by itself.
-2. Tap **CarPlay**. If the iPhone was connected before Lysview started, CarPlay opens small. Unplug the iPhone and
-   connect it again: then it has the full size.
-3. To leave CarPlay, use the car's home button.
+打开 CarPlay+，应用自动进入全屏，点 **CarPlay**。如果 iPhone 在应用启动前已经连接，画面会先以小尺寸打开，拔插一次 iPhone 即可全屏。按车机的 Home 键退出。
 
 ### Android Auto
 
-1. Turn off auto-launch of the car's own Android Auto, in the car's settings.
-2. Tap **Android** once. That turns it on, and it is remembered for the next start of the car.
-3. Plug the phone in with a data cable, in the socket that the car's own Android Auto uses, and unlock it. Accept what it asks the first time.
-4. Its picture opens by itself. To leave it, use the car's home button. Size and pictures per second are in **Settings**, **Phones**, **Android Auto**.
+1. 在车辆设置中关闭原厂 Android Auto 的自动启动。
+2. 在 CarPlay+ 的**设置 → 手机**中打开 Android Auto 并开启（下次启动会记住）。
+3. 用数据线把手机接到原厂 Android Auto 使用的接口，解锁手机，首次连接按提示允许。
 
-It is by cable only so far, and shown in full view only.
+### 车况
 
-### Your own dashboard
+点续航卡片进入。应用不知道您的车“全部关闭”时发出什么信号，所以请先关好所有车门车窗、检查胎压，再点**设为全关基准**。它不能代替原厂警告。
 
-Tap the settings at the top right. **Look** has light or dark and five button colours. **Home** chooses which shortcuts are in the bar, in which order, and whether weather and fuel prices are there.
+### 天气和油价
 
-### The car
+点天气标签，选一次所在城市。如果车机提供定位，之后天气跟随车辆。发送给 Open-Meteo 的只有四舍五入到约 10 公里的位置，以及搜索时输入的城市名。
 
-Tap the tile with the miles. Lysview does not know what your car says when everything is shut. So shut everything once, check the tyres, and tap **Set as all shut**. It is no
-replacement for the car's own warnings.
+油价取自东方财富数据中心的江苏省最高零售限价（常州执行全省价格），打开主页时自动更新。联网失败时显示上次保存的价格；从未更新过则显示内置的 2026-12-24 价格。98 号汽油没有限价，不再显示。
 
-### Weather and fuel prices
+这个接口是网页公开接口，不是正式对外服务，将来可能变化。实际价格以加油站标价为准。
 
-Tap **Weather** or **Fuel** above the car and choose your town once. If the car tells where it is, both follow the car from then on; else they stay with the town. The weather service, Open-Meteo, gets the
-place rounded to about 10 km, and the town's name when you look for it. The prices are the lists that some British retailers publish (Asda, Esso, SGN and others). Which stations are near is worked out in the car, so no
-retailer learns where you are. Nothing is asked before you choose a town or while CarPlay is on the screen.
+### 换成自己车的照片
 
-### A picture of your own car
-
-Take a picture of a car from the front, without its surroundings, 640 × 450 or in that ratio, that you may use:
+准备一张无背景的车头正面照（640 × 450 或同比例，且您有权使用）：
 
 ```sh
 python art/car.py my-car.png Lysview
 ```
 
-Put the folder `Lysview` that this makes onto a USB stick, and the stick into the car while Lysview is open and CarPlay is not.
+把生成的 `Lysview` 文件夹放到 U 盘，在应用打开且 CarPlay 未显示时插入车机。
 
-### Good to know
+## 已知限制
 
-* **Use CarPlay only in Lysview while Lysview runs.** The car's own CarPlay view can stay black meanwhile.
-* The larger size is only in the head unit's memory. No file or setting of the car is changed, and a restart of the head unit
-  without Lysview brings back the car's own size.
-* If the head unit goes down within a minute of Lysview's start, the next start leaves the size alone. A tap on the CarPlay tile
-  sets it again.
-* The reversing camera, calls and messages of the car come first. Full view and CarPlay come back after them by themselves.
-* The car starts the app that was open last, about a minute after it is switched on. Lysview then goes to full view, and opens CarPlay if it was open when the car was left. The car may refuse this.
-* The browser uses the web engine that is in the car already, from 2013. Simple pages work best, and it plays no video. It gets no
-  security updates: **do not log in, bank or pay with it.** It keeps no cookies and no history.
-* Lysview keeps no log.
-* You are responsible for driving safely and for the law where you drive.
+* 尚未在真车上验证性能、内存占用和稳定性。
+* 风速单位是 mph。
+* 设置里的「迎宾灯光」开关目前不起作用。
+* 运行 CarPlay+ 时请只在应用内使用 CarPlay，原厂 CarPlay 界面可能黑屏。
+* 全屏尺寸只改在车机内存里，不修改车辆任何文件或设置，不启动本应用重启车机即恢复原样。
+* 请安全驾驶，并遵守当地法律。
 
-## How it works
+## 开发
 
-The car's own program `DiPO.exe` talks to the iPhone, and still does. Lysview ([view/carplay.c](view/carplay.c)) writes a larger
-picture size into that program's memory, tells it that CarPlay is on the screen, reads the H.264 stream along with the car's own
-player, and shows it through a decoder of its own. Before it writes anything, it compares the running program with the one it was
-made for by a checksum. All of it is in memory, and a restart of the head unit removes it. The browser ([web/main.cpp](web/main.cpp)) is a program of its own, so a page that ends it does not end
-CarPlay. So is Android Auto ([auto/](auto/README.md)).
+* 界面在 `qml/`，原生代码在 `view/`，打包脚本是 `build.py`。
+* `art/simulator.html` 是界面设计模拟器，用浏览器打开即可（需联网加载 three.js）。
+* 车机画不了实时 3D，车模是预先渲染的图片（`qml/car3d/`）。修改模型后运行 `python art/stage3d.py` 重新渲染。
+* 发布更新时，`app.conf` 里的 `Version` 必须比当前高，车机才会提示升级。
 
-## Licence
+原版的实现原理见[原项目说明](https://github.com/Zephyre195/lysviewv2.0#how-it-works)。
 
-* The app is under the [GPL 2.0](LICENSE). See [NOTICE.txt](NOTICE.txt).
-* Lysview for the IHU 3.0, in `ihu30/`, is under the GPL 2.0 too, and its layer for FFmpeg's decoder, `ihu30/h264/`, under the LGPL 2.1 or later. See [ihu30/NOTICE.txt](ihu30/NOTICE.txt).
-* Android Auto, everything in `auto/`, is a program of its own under the [GPL 3.0](auto/LICENSE). It includes [BearSSL](auto/third_party/bearssl/LICENSE.txt) (MIT) and FFmpeg's
-  H.264 decoder ([LGPL 2.1 or later](auto/third_party/ffmpeg/COPYING.LGPLv2.1)): see [auto/THIRD-PARTY.md](auto/THIRD-PARTY.md).
-* The build tools in `ihu/` are by aaayd, from [SPAppstore](https://github.com/aaayd/SPAppstore), under the
-  [PolyForm Noncommercial License 1.0.0](ihu/LICENSE.md): any noncommercial use is allowed, selling is not.
-* `ihu/openihu/` is from the OpenIHU SDK, under the [MIT licence](ihu/openihu/LICENSE).
-* `web/stb/` is in the public domain. The list of certificate authorities in the package is Mozilla's, under the
-  [MPL 2.0](https://mozilla.org/MPL/2.0/).
+## 许可
 
-## Credits
+* 本应用按 [GPL 2.0](LICENSE) 发布，见 [NOTICE.txt](NOTICE.txt)。
+* `ihu30/` 为 GPL 2.0，其中 `ihu30/h264/` 为 LGPL 2.1 或更高版本，见 [ihu30/NOTICE.txt](ihu30/NOTICE.txt)。
+* `auto/`（Android Auto）是独立程序，按 [GPL 3.0](auto/LICENSE) 发布，包含 [BearSSL](auto/third_party/bearssl/LICENSE.txt)（MIT）和 FFmpeg 的 H.264 解码器（[LGPL 2.1 或更高版本](auto/third_party/ffmpeg/COPYING.LGPLv2.1)），见 [auto/THIRD-PARTY.md](auto/THIRD-PARTY.md)。
+* `ihu/` 中的打包工具来自 aaayd 的 [SPAppstore](https://github.com/aaayd/SPAppstore)，按 [PolyForm Noncommercial 1.0.0](ihu/LICENSE.md) 发布：可非商业使用，不得出售。
+* `ihu/openihu/` 来自 OpenIHU SDK（[MIT](ihu/openihu/LICENSE)）。
+* `web/stb/`（仅 IHU 3.0 版本使用）为公有领域代码。安装包内的证书列表来自 Mozilla（[MPL 2.0](https://mozilla.org/MPL/2.0/)）。
 
-**Thank you** for your work and for sharing it:
+## 致谢
 
-* **aaayd** ([SPAppstore](https://github.com/aaayd/SPAppstore), SensusAuto and SensusMirror), and everybody who worked on
-  **[Android Auto+](https://github.com/aaayd/SPAppstore-Repo)**, among them **Joker** and **AYastrebov**
-* **nis057489** ([CarPlay Core](https://github.com/nis057489/Sensus-CarPlay-Core)): 60 pictures a second, drawn as they arrive
-* **kaamo5** ([lysviewv2.0](https://github.com/kaamo5/lysviewv2.0)): Lysview for the IHU 3.0. In it, **mazzarin** showed CarPlay on that unit's hardware decoder, and **Salru13** and **KxP**
-  wrote the code that drives it
-* **mrmees** ([OpenAuto Prodigy](https://github.com/mrmees/openauto-prodigy) and [open-android-auto](https://github.com/mrmees/open-android-auto)) and **opencardev**
-  ([aasdk](https://github.com/opencardev/aasdk)), on whose work Android Auto+ is built
-* **Thomas Pornin** ([BearSSL](https://bearssl.org)) and the [FFmpeg](https://ffmpeg.org) developers
+* **Zephyre195**：[Lysview](https://github.com/Zephyre195/lysviewv2.0) 原作者。如果想捐助原作者，请到原项目页面。
+* **aaayd**（[SPAppstore](https://github.com/aaayd/SPAppstore)、SensusAuto、SensusMirror），以及 [Android Auto+](https://github.com/aaayd/SPAppstore-Repo) 的所有参与者，其中包括 **Joker** 和 **AYastrebov**
+* **nis057489**（[CarPlay Core](https://github.com/nis057489/Sensus-CarPlay-Core)）：每秒 60 帧的画面绘制
+* **kaamo5**（[IHU 3.0 版本](https://github.com/kaamo5/lysviewv2.0)），以及其中的 **mazzarin**、**Salru13**、**KxP**
+* **mrmees**（[OpenAuto Prodigy](https://github.com/mrmees/openauto-prodigy)、[open-android-auto](https://github.com/mrmees/open-android-auto)）和 **opencardev**（[aasdk](https://github.com/opencardev/aasdk)）
+* **Thomas Pornin**（[BearSSL](https://bearssl.org)）和 [FFmpeg](https://ffmpeg.org) 开发者
 * [OpenIHU](https://github.com/x119/OpenIHU)
-* **[Open-Meteo](https://open-meteo.com)**, whose weather this is (CC BY 4.0)
-* **Saki** ([sensus-capture](https://github.com/sls13n/sensus-capture))
-* **madboydwg** ([vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack))
-* **Sean Barrett** and others ([stb_image](https://github.com/nothings/stb))
+* [Open-Meteo](https://open-meteo.com)：天气数据服务（CC BY 4.0）
+* **Saki**（[sensus-capture](https://github.com/sls13n/sensus-capture)）
+* **madboydwg**（[vbf-usb-pack](https://github.com/madboydwg/vbf-usb-pack)）
+* **Sean Barrett** 等（[stb_image](https://github.com/nothings/stb)）
 
-Lysview is an independent project. It is not part of, affiliated with or endorsed by any of them, Volvo Cars, Apple or Google. "Android Auto" is a trademark of Google, "CarPlay" one of Apple.
+本项目是独立项目，与以上各方以及 Volvo Cars、Apple、Google 无隶属或背书关系。“Android Auto”是 Google 的商标，“CarPlay”是 Apple 的商标。

@@ -1,4 +1,4 @@
-/* screen.c - the iPhone's picture, two OpenGL ES 2 textures (brightness, and colour in pairs), Android Auto's, the same, or the browser's, one, drawn over Qt's own drawing.
+/* screen.c - the iPhone's picture, two OpenGL ES 2 textures (brightness, and colour in pairs), Android Auto's, the same, drawn over Qt's own drawing.
  *
  * It runs inside Qt's afterRendering signal, with Qt's context current, and leaves every setting as it was. The
  * functions are looked up in the library that the unit's Qt itself uses. None that takes a float is called: the
@@ -34,8 +34,8 @@ GL(X)
 
 static volatile int px, py, pw, ph, pwhose;
 static int state;                                      /* 0 not set up, 1 ready, -1 it cannot be done */
-static unsigned program, web_program, texture[3];
-static int tex_w, tex_h, web_w, web_h;
+static unsigned program, texture[2];
+static int tex_w, tex_h;
 volatile unsigned screen_drawn;
 
 int screen_start(void)
@@ -60,9 +60,6 @@ static const char fragment_text[] =                    /* BT.601, 16 to 235 */
   "  gl_FragColor = vec4(l + 1.596 * d.y, l - 0.3918 * d.x - 0.813 * d.y, l + 2.0172 * d.x, 1.0);"
   "}";
 
-static const char web_fragment[] =                       /* its bytes are blue, green, red, nothing */
-  "uniform sampler2D y; varying highp vec2 v;"
-  "void main() { gl_FragColor = vec4(texture2D(y, v).bgr, 1.0); }";
 
 static unsigned shader(unsigned kind, const char *text)
 {
@@ -97,9 +94,8 @@ static unsigned make(const char *fragment)
 static int set_up(void)
 {
   if (!(program = make(fragment_text))) return -1;
-  web_program = make(web_fragment);
-  glGenTextures(3, texture);
-  for (int i = 0; i < 3; i++) {
+  glGenTextures(2, texture);
+  for (int i = 0; i < 2; i++) {
     glBindTexture(TEXTURE_2D, texture[i]);
     glTexParameteri(TEXTURE_2D, MIN, LINEAR);
     glTexParameteri(TEXTURE_2D, MAG, LINEAR);
@@ -120,10 +116,10 @@ void screen_draw(void)
   const u8 *uv = 0;
   if (state < 0 || w <= 0 || h <= 0) return;
   static int before;
-  int whose = pwhose, web = whose == SCREEN_WEB;
-  const u8 *luma = web ? (const u8 *)web_take(&cw, &ch, &fresh) : whose == SCREEN_ANDROID ? android_take(&uv, &cw, &ch, &fresh) : video_take(&uv, &cw, &ch, &fresh);
-  if (!luma || (web && (cw != w || ch != h))) return;      /* the page's place has just changed: its next picture fits */
-  if (!web && whose != before) { before = whose; fresh = 1; }      /* two phones share these textures */
+  int whose = pwhose;
+  const u8 *luma = whose == SCREEN_ANDROID ? android_take(&uv, &cw, &ch, &fresh) : video_take(&uv, &cw, &ch, &fresh);
+  if (!luma) return;
+  if (whose != before) { before = whose; fresh = 1; }      /* two phones share these textures */
   u32 t = GetTickCount();
 
   glGetIntegerv(VIEWPORT, view);
@@ -140,16 +136,10 @@ void screen_draw(void)
 
   int first = !state;
   if (first) state = set_up();
-  if (state > 0 && (!web || web_program)) {
-    glUseProgram(web ? web_program : program);
+  if (state > 0) {
+    glUseProgram(program);
     glPixelStorei(ALIGNMENT, 4);
-    if (web) {
-      glBindTexture(TEXTURE_2D, texture[2]);
-      if (cw != web_w || ch != web_h) glTexImage2D(TEXTURE_2D, 0, RGBA, cw, ch, 0, RGBA, UNSIGNED_BYTE, luma);
-      else if (fresh) glTexSubImage2D(TEXTURE_2D, 0, 0, 0, cw, ch, RGBA, UNSIGNED_BYTE, luma);
-      web_w = cw; web_h = ch;
-      web_taken();
-    } else {
+    {
       int news = cw != tex_w || ch != tex_h;
       glActiveTexture(TEXTURE0 + 1);
       glBindTexture(TEXTURE_2D, texture[1]);
