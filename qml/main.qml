@@ -122,16 +122,8 @@ Item {
     property bool greeted: false
     SequentialAnimation {
         id: greeting
-        ScriptAction { script: { lamps.opacity = 0; vehicle.opacity = 0; pages.opacity = 1 } }
-        NumberAnimation { target: lamps; property: "opacity"; to: 1; duration: plane.pace * 3; easing.type: Easing.InQuad }
-        NumberAnimation { target: vehicle; property: "opacity"; to: 1; duration: plane.pace * 4; easing.type: Easing.OutQuad }
-        NumberAnimation { target: lamps; property: "opacity"; to: 0; duration: plane.pace * 3 }
-    }
-    SequentialAnimation {
-        id: lightPulse
-        NumberAnimation { target: lamps; property: "opacity"; to: 1; duration: 360; easing.type: Easing.InOutQuad }
-        PauseAnimation { duration: 600 }
-        NumberAnimation { target: lamps; property: "opacity"; to: 0; duration: 520; easing.type: Easing.OutQuad }
+        ScriptAction { script: { pages.opacity = 1; stage.welcome() } }
+        PauseAnimation { duration: plane.pace * 10 }
     }
     NumberAnimation { id: come; target: pages; property: "opacity"; from: 0; to: 1; duration: plane.pace }
 
@@ -201,7 +193,7 @@ Item {
             Item {
                 anchors.fill: parent
                 visible: !plane.full
-                Image { x: 352; y: 0; width: 396; height: 396 * 450 / 640; visible: ownMini.status !== Image.Ready; source: "car" + theme.end }
+                Image { x: 336; y: 36; width: 396; fillMode: Image.PreserveAspectFit; smooth: true; visible: ownMini.status !== Image.Ready; source: "car3d/c" + (theme.day ? "d" : "n") + "3.png" }
                 Image { id: ownMini; x: 352; y: 0; width: 396; height: 396 * 450 / 640; cache: false; source: plane.picture ? "../../data/car" + theme.end : "" }
                 Text { objectName: "clock"; x: 36; y: 26; text: Qt.formatTime(plane.now, "hh:mm"); color: theme.text; font.pixelSize: 64 }
                 Text {
@@ -344,106 +336,19 @@ Item {
                         }
                     }
 
-                    // 3. Framed Sensus Car HUD Stage (real car.png / custom USB car picture)
-                    Item {
-                        id: carStage
-                        x: 24; y: 146; width: 700; height: 350
+                    // 3. Car stage: the simulator's 3D model as pictures (Stage.qml), or one's own picture from the USB stick
+                    Stage {
+                        id: stage
+                        objectName: "carStage"
+                        x: 24; y: 146
+                        zh: plane.zh
+                        ownSource: plane.picture ? "../../data/car" + theme.end : ""
 
-                        Image {
-                            anchors.fill: parent
-                            source: theme.day ? "stage-day.png" : "stage-night.png"
-                        }
-                        Rectangle {
-                            anchors.fill: parent; radius: 18; color: "transparent"
-                            border.width: 1; border.color: theme.border
-                        }
-
-                        // 4 HUD corner brackets
-                        Item {
-                            anchors.fill: parent; opacity: 0.6
-                            // TL
-                            Rectangle { x: 10; y: 10; width: 16; height: 2; color: theme.main }
-                            Rectangle { x: 10; y: 10; width: 2; height: 16; color: theme.main }
-                            // TR
-                            Rectangle { x: parent.width - 26; y: 10; width: 16; height: 2; color: theme.main }
-                            Rectangle { x: parent.width - 12; y: 10; width: 2; height: 16; color: theme.main }
-                            // BL
-                            Rectangle { x: 10; y: parent.height - 12; width: 16; height: 2; color: theme.main }
-                            Rectangle { x: 10; y: parent.height - 26; width: 2; height: 16; color: theme.main }
-                            // BR
-                            Rectangle { x: parent.width - 26; y: parent.height - 12; width: 16; height: 2; color: theme.main }
-                            Rectangle { x: parent.width - 12; y: parent.height - 26; width: 2; height: 16; color: theme.main }
-                        }
-
-                        // Top-left badge
-                        Rectangle {
-                            x: 18; y: 14; height: 26; width: badgeRow.width + 24; radius: 13
-                            color: theme.hudBg; border.width: 1; border.color: theme.borderStrong
-                            Row {
-                                id: badgeRow
-                                anchors.centerIn: parent; spacing: 7
-                                Rectangle { width: 6; height: 6; radius: 3; color: theme.main; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: "VOLVO SENSUS"; color: theme.main; font.pixelSize: 12; font.weight: Font.DemiBold }
-                            }
-                        }
-
-                        // Top-right lights test button
-                        Item {
-                            anchors.right: parent.right; anchors.rightMargin: 18; y: 14
-                            width: lightsBtnText.width + 24; height: 26
-                            Rectangle {
-                                anchors.fill: parent; radius: 13
-                                color: lightsPress.pressed ? theme.main : theme.hudBg
-                                border.width: 1; border.color: lightsPress.pressed ? theme.main : theme.border
-                            }
-                            Text {
-                                id: lightsBtnText; anchors.centerIn: parent
-                                text: plane.tr("Lights", "灯光")
-                                color: lightsPress.pressed ? theme.mainText : theme.text2
-                                font.pixelSize: 12; font.weight: Font.DemiBold
-                            }
-                            MouseArea { id: lightsPress; anchors.fill: parent; anchors.margins: -8; onClicked: lightPulse.restart() }
-                        }
-
-                        // Vehicle image (real car.png or custom USB picture)
-                        Item {
-                            id: vehicle
-                            objectName: "vehicle"
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: 24; width: 420; height: 420 * 450 / 640
-                            Image { anchors.fill: parent; smooth: true; visible: own.status !== Image.Ready; source: "car" + theme.end }
-                            Image { id: own; objectName: "own"; anchors.fill: parent; smooth: true; cache: false; source: plane.picture ? "../../data/car" + theme.end : "" }
-                        }
-                        Image {
-                            id: lamps
-                            objectName: "lamps"
-                            anchors.fill: vehicle
-                            smooth: true
-                            visible: opacity > 0
-                            opacity: 0
-                            source: "lamps.png"
-                        }
-
-                        // Bottom-left model/theme label
-                        Text {
-                            x: 18; y: parent.height - 28
-                            text: "VOLVO S60 · " + theme.accents[theme.accent][plane.zh ? 1 : 0]
-                            color: theme.text; opacity: 0.85; font.pixelSize: 12; font.weight: Font.DemiBold
-                        }
-
-                        // Bottom-right CarPlay hint or status note
-                        Text {
-                            anchors.right: parent.right; anchors.rightMargin: 18; y: parent.height - 28
-                            visible: plane.note === ""
-                            text: plane.picture ? plane.tr("Custom car image", "自定义车辆图片") : plane.tr("Tap Lights for welcome beam", "点击「灯光」预览迎宾大灯")
-                            color: theme.text2; font.pixelSize: 12
-                        }
-
-                        // Contextual status note banner inside stage (if CarPlay needs attention)
+                        // Contextual status note, below the stage's top buttons (if CarPlay needs attention)
                         Rectangle {
                             objectName: "note"
                             anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom; anchors.bottomMargin: 12
+                            y: 52
                             visible: plane.note !== ""
                             width: 652; height: noteText.height + 16; radius: 12
                             color: theme.hudBg; border.width: 1; border.color: theme.borderStrong
@@ -756,7 +661,6 @@ Item {
                 Row {
                     objectName: "tabs"
                     x: 24; y: 88; spacing: 10; visible: plane.page === "setup"
-                    property int now: plane.tab
                     Repeater {
                         model: plane.tabs
                         Item {
@@ -765,20 +669,20 @@ Item {
                             width: (700 - 30) / 4; height: 58
                             Rectangle {
                                 anchors.fill: parent; radius: 16
-                                visible: parent.parent.now !== index
+                                visible: plane.tab !== index
                                 color: tabPress.pressed ? theme.raised : theme.card
                                 border.width: 1
                                 border.color: tabPress.pressed ? theme.borderStrong : theme.border
                             }
                             Rectangle {
                                 anchors.fill: parent; radius: 16
-                                visible: parent.parent.now === index
+                                visible: plane.tab === index
                                 color: theme.main
                             }
                             Text {
                                 anchors.centerIn: parent; text: modelData
-                                color: parent.parent.now === index ? theme.mainText : theme.text
-                                font.pixelSize: 22; font.weight: parent.parent.now === index ? Font.DemiBold : Font.Normal
+                                color: plane.tab === index ? theme.mainText : theme.text
+                                font.pixelSize: 22; font.weight: plane.tab === index ? Font.DemiBold : Font.Normal
                             }
                             MouseArea { id: tabPress; anchors.fill: parent; anchors.margins: -4; onClicked: plane.openTab(index) }
                         }
