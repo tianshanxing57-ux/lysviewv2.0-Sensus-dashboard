@@ -217,7 +217,7 @@ Item {
                             "android": "Android Auto",
                             "aa": "Android Auto",
                             "weather": plane.tr("Weather", "天气") + (online.townLabel ? (" · " + online.townLabel) : ""),
-                            "fuel": plane.tr("Fuel · Changzhou", "常州油价"),
+                            "fuel": plane.tr("Fuel · " + (online.townLabel || online.provinceName), (online.townLabel || online.province) + "油价"),
                             "town": plane.tr("Your town", "选择城市"),
                             "car": plane.tr("The car", "车辆状态")
                         })[plane.page] || ""
@@ -314,7 +314,7 @@ Item {
                                 Image { anchors.verticalCenter: parent.verticalCenter; width: 24; height: 24; source: "pump" + theme.end }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: online.currentFuelObj.code + "# " + (plane.zh ? (online.currentFuelObj.price.toFixed(2) + "元") : ("¥" + online.currentFuelObj.price.toFixed(2)))
+                                    text: online.currentFuelObj.code + "# " + (plane.zh ? (online.money(online.currentFuelObj.price) + "元") : ("¥" + online.money(online.currentFuelObj.price)))
                                     color: theme.text; font.pixelSize: 22; font.weight: Font.DemiBold
                                 }
                             }
@@ -742,7 +742,7 @@ Item {
                     }
                     Toggle {
                         objectName: "wantFuel"
-                        name: plane.tr("Fuel prices (Changzhou)", "常州油价磁贴")
+                        name: plane.tr("Fuel prices", "油价磁贴")
                         detail: plane.tr("Above the car", "显示在车辆上方")
                         on: plane.wants(2)
                         onTapped: plane.choose(2, on ? 0 : 1)

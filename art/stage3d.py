@@ -80,6 +80,7 @@ async def main():
         b,pg,errs=await open_page(p)
         ev=pg.evaluate
         async def snap(): return img(await ev('__snap()'))
+        turn=360/await ev('getS60WheelKit().spokes')      # after this many degrees the wheel looks the same again
         for t,day,color in (('n',False,0x9bc4e8),('d',True,0x1d5b96)):
             await ev(f"setCarDay({'true' if day else 'false'}); __init()")
             await ev('__vis(false,true,false); __cam(Math.PI/4)'); save('floor-'+t, await snap())
@@ -87,7 +88,7 @@ async def main():
                 yaw=i*2*np.pi/N
                 await ev(f'__vis(true,false,false); __cam({yaw}); __wheel(0); __lamps(1,1)')
                 base=await snap(); save(f'c{t}{i}', base)
-                for k,deg in ((1,24),(2,48)):
+                for k,deg in ((1,turn/3),(2,turn*2/3)):
                     await ev(f'__wheel({deg})'); save(f'w{t}{i}_{k}', diff(base, await snap()))
                 await ev('__wheel(0)')
                 for k in range(FLOWS):

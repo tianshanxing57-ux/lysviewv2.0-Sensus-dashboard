@@ -39,7 +39,7 @@ Item {
                 width: parent.width; height: 64
                 Rectangle { anchors.fill: parent; radius: 10; color: theme.raised; visible: townPress.pressed }
                 Text { x: 4; width: 270; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: theme.text; font.pixelSize: 24 }
-                Text { x: 282; width: parent.width - 286; elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: [modelData.admin2 || modelData.admin1, modelData.country].filter(Boolean).join(", "); color: theme.text2; font.pixelSize: 19 }
+                Text { x: 282; width: parent.width - 286; elide: Text.ElideRight; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: [modelData.admin2, modelData.admin1, modelData.country_code === "CN" && modelData.admin1 ? "" : modelData.country].filter(Boolean).join(", "); color: theme.text2; font.pixelSize: 19 }
                 Rectangle { y: parent.height - 1; width: parent.width; height: 1; visible: index < page.found.length - 1; color: theme.border }
                 MouseArea { id: townPress; anchors.fill: parent; onClicked: { online.choose(modelData); page.done() } }
             }
@@ -50,15 +50,15 @@ Item {
         x: 24; y: 394; spacing: 10; visible: page.found.length === 0
         Repeater {
             model: [
-                { name: "常州", en: "Changzhou", latitude: 31.81, longitude: 119.97 },
-                { name: "无锡", en: "Wuxi",      latitude: 31.49, longitude: 120.31 },
-                { name: "苏州", en: "Suzhou",    latitude: 31.30, longitude: 120.58 },
-                { name: "南京", en: "Nanjing",   latitude: 32.06, longitude: 118.80 }
+                { name: "常州", en: "Changzhou", latitude: 31.81, longitude: 119.97, admin1_id: 1806260 },
+                { name: "无锡", en: "Wuxi",      latitude: 31.49, longitude: 120.31, admin1_id: 1806260 },
+                { name: "苏州", en: "Suzhou",    latitude: 31.30, longitude: 120.58, admin1_id: 1806260 },
+                { name: "南京", en: "Nanjing",   latitude: 32.06, longitude: 118.80, admin1_id: 1806260 }
             ]
             Key {
                 width: (page.width - 48 - 30) / 4; height: 54; fontSize: 20
                 label: plane.zh ? modelData.name : modelData.en
-                onTapped: { online.choose({ name: plane.zh ? modelData.name : modelData.en, latitude: modelData.latitude, longitude: modelData.longitude }); page.done() }
+                onTapped: { online.choose({ name: plane.zh ? modelData.name : modelData.en, latitude: modelData.latitude, longitude: modelData.longitude, admin1_id: modelData.admin1_id }); page.done() }
             }
         }
     }
