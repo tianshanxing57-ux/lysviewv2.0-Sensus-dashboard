@@ -149,7 +149,7 @@ Item {
         }
         Stop {
             objectName: "outsideStop"; aside: true
-            name: plane.tr("Outside temperature", "车外环境温度")
+            name: plane.tr("Local temperature (weather)", "当地气温（天气数据）")
             detail: car.outsideTemp || plane.tr("Not told", "未获取")
         }
         Stop {

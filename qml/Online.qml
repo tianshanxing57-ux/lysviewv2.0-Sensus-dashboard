@@ -22,7 +22,7 @@ Item {
     property var sites: ["api.open-meteo.com", "geocoding-api.open-meteo.com", "datacenter-web.eastmoney.com"]
 
     // ---- fuel prices. Jiangsu's ceiling prices are Changzhou's. Shown: the newest that has come, now or on an earlier start; before any, these ----
-    property var fuelData: ({ date: "2026-12-24", p: { "89": [7.28, -0.20], "92": [7.77, -0.22], "95": [8.26, -0.23], "0": [7.42, -0.23] } })
+    property var fuelData: ({ date: "2026-12-25", p: { "89": [7.28, -0.20], "92": [7.77, -0.22], "95": [8.26, -0.23], "0": [7.42, -0.23] } })
     property var grades: ["89", "92", "95", "0"]
     property var cnPrices: {
         var names = [["92", "92# Gasoline", "92# 汽油"], ["95", "95# Gasoline", "95# 汽油"], ["0", "0# Diesel", "0# 柴油"], ["89", "89# Gasoline", "89# 汽油"]], o = []
@@ -55,6 +55,9 @@ Item {
             }
             // 89 is always the cheapest petrol and 95 the dearest, whatever the columns are called
             var petrol = all.slice(0, 3).sort(function(a, b) { return a[0] - b[0] }), date = String(r.DIM_DATE).slice(0, 10)
+            // and a change is the smaller the cheaper the grade: put in order by themselves, as their columns need not be mixed up the same way
+            var moves = [petrol[0][1], petrol[1][1], petrol[2][1]].sort(function(a, b) { return Math.abs(a) - Math.abs(b) })
+            for (g = 0; g < 3; g++) petrol[g] = [petrol[g][0], moves[g]]
             if (!/^\d{4}-\d\d-\d\d$/.test(date)) return null
             return { date: date, p: { "89": petrol[0], "92": petrol[1], "95": petrol[2], "0": all[3] } }
         }
@@ -84,14 +87,15 @@ Item {
     property double fuelOf: 0                             // when it last came
     property double fuelFailed: 0
     property bool fuelAsking: false
+    property bool fuelWanted: true                        // the tile is on the home page
     function lookFuel() {
         var now = Date.now()
-        if (!awake || fuelAsking || now - fuelFailed < 600000 || now - fuelOf < 10800000) return
+        if (!awake || !(fuelWanted || page === "fuel") || fuelAsking || now - fuelFailed < 120000 || now - fuelOf < 10800000) return
         fuelAsking = true
         fetch(3, "/api/data/v1/get?reportName=RPTA_WEB_YJ_JH&columns=ALL&sortColumns=DIM_DATE&sortTypes=-1&pageNumber=1&pageSize=100&source=WEB", function(o) {
             fuelAsking = false
             var d = readFuel(o)
-            if (d && d.date >= fuelData.date) { fuelData = d; keepFuel(d); fuelOf = Date.now(); fuelFailed = 0 }
+            if (d && d.date >= "2026-12-24") { fuelData = d; keepFuel(d); fuelOf = Date.now(); fuelFailed = 0 }
             else fuelFailed = Date.now()
         })
     }
@@ -181,7 +185,7 @@ Item {
         var here = [lat, lon]
         fetch(1, "/v1/forecast?models=cma_grapes_global&latitude=" + lat.toFixed(1) + "&longitude=" + lon.toFixed(1) + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
               + "&hourly=temperature_2m,weather_code,precipitation,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum"
-              + "&forecast_days=4&wind_speed_unit=mph&timezone=auto", function(o) {
+              + "&forecast_days=4&wind_speed_unit=kmh&timezone=auto", function(o) {
             asking = false
             if (o && o.current && o.hourly && o.daily && known(o.current.temperature_2m) && known(o.current.weather_code)) { weather = o; weatherOf = Date.now(); weatherAt = here; failed = 0 }
             else failed = Date.now()

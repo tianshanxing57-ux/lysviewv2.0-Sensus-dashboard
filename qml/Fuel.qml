@@ -20,7 +20,7 @@ Item {
                 Text { y: 9; text: plane.zh ? page.chosenObj.zh : page.chosenObj.en; color: theme.text; font.pixelSize: 23; font.weight: Font.DemiBold }
             }
             Text { text: plane.tr("Changzhou, Jiangsu (Ceiling price)", "江苏常州（最高零售限价）"); color: theme.text2; font.pixelSize: 19 }
-            Text { text: plane.tr("Effective ", "执行时间：") + online.fuelData.date + " 24:00"; color: theme.text2; opacity: 0.85; font.pixelSize: 17 }
+            Text { text: plane.tr("Changed on ", "调价日期：") + online.fuelData.date; color: theme.text2; opacity: 0.85; font.pixelSize: 17 }
         }
 
         Column {

@@ -31,7 +31,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 6
                 Text { objectName: "sky"; width: 320; text: online.sky[1]; color: theme.text; font.pixelSize: 28; font.weight: Font.DemiBold; elide: Text.ElideRight }
                 Text { objectName: "feels"; color: theme.text2; font.pixelSize: 20; text: page.now && online.known(page.now.apparent_temperature) ? plane.tr("Feels like ", "体感 ") + Math.round(page.now.apparent_temperature) + "°" : "" }
-                Text { color: theme.text2; font.pixelSize: 20; text: page.now && online.known(page.now.wind_speed_10m) ? plane.tr("Wind ", "风速 ") + Math.round(page.now.wind_speed_10m) + " mph" : "" }
+                Text { color: theme.text2; font.pixelSize: 20; text: page.now && online.known(page.now.wind_speed_10m) ? plane.tr("Wind ", "风速 ") + Math.round(page.now.wind_speed_10m) + " km/h" : "" }
             }
         }
 

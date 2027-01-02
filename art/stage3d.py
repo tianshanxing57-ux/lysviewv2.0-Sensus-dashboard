@@ -89,9 +89,7 @@ async def main():
                 base=await snap(); save(f'c{t}{i}', base)
                 for k,deg in ((1,24),(2,48)):
                     await ev(f'__wheel({deg})'); save(f'w{t}{i}_{k}', diff(base, await snap()))
-                await ev('__wheel(0); __lamps(0.08,1)'); save(f'f{t}{i}', diff(base, await snap()))
-                await ev('__lamps(1,0.08)'); save(f'r{t}{i}', diff(base, await snap()))
-                await ev('__lamps(1,1)')
+                await ev('__wheel(0)')
                 for k in range(FLOWS):
                     url=await ev(f'(()=>{{const c=new THREE.Color({color}).convertSRGBToLinear(); return __flowOnly({k/FLOWS}, c.getHex())}})()')
                     save(f'a{t}{i}_{k}', img(url), 48)

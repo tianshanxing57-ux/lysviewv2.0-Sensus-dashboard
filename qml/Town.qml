@@ -5,9 +5,9 @@ Item {
     id: page
     property string typed: ""
     property var found: []
-    property string says: plane.tr("Type your town, then tap Find.", "输入城市名称（如 Changzhou 或 常州），然后点击查找。")
+    property string says: plane.tr("Type your town, then tap Find.", "请用拼音输入城市名称（如 Changzhou），然后点击查找。")
     signal done()
-    onVisibleChanged: if (visible) { typed = ""; found = []; says = plane.tr("Type your town, then tap Find.", "输入城市名称（如 Changzhou 或 常州），然后点击查找。") }
+    onVisibleChanged: if (visible) { typed = ""; found = []; says = plane.tr("Type your town, then tap Find.", "请用拼音输入城市名称（如 Changzhou），然后点击查找。") }
 
     function find() {
         var name = typed.trim()
