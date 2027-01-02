@@ -228,7 +228,7 @@ public:
       /* opened, from the menu or by its tile: on to full view by itself. The home button takes it from 4 to 3, and there it stays, or there were no way out */
       if (l.layoutState != 3) opened = 0;
       else if (last.layoutState != 3 && last.layoutState != 4) opened = GetTickCount() | 1;
-      if (last.layoutState == 4 && l.layoutState != 4) { left = GetTickCount() | 1; left_live = carplay_live > 0; pushed = asked_back = false; }
+      if (last.layoutState == 4 && l.layoutState != 4) { left = GetTickCount() | 1; left_live = carplay_live > 0; pushed = asked_back = false; by_camera = camera_near(); }
       last = l;
       LOG("[view] layout x=%d y=%d w=%d h=%d free from %d,%d state=%u", l.x, l.y, l.width, l.height, l.secondaryX, l.secondaryY, l.layoutState);
       place(l);
@@ -286,6 +286,7 @@ private:
     if (!video_came) onPicture();                      /* only where its signal could not be connected */
     online_beat();
     if (android_shown != android_picture()) show();
+    if (opened && camera_near()) { opened = 0; LOG("[view] not on to full view: the camera"); }
     if (opened && allowed && !changing && GetTickCount() - opened >= OPEN_MS) onFull();
     if (beats++ % 20) return;
     comeBack();
@@ -326,12 +327,16 @@ private:
   int timer, ticks;
   bool changing, allowed, loaded;
   unsigned frames, blank;
-  /* Full view comes back by itself, and CarPlay in it: after the camera, a call or a message has pushed the app aside, and when the car has
-   * started the app because it was the last one (collapsed, so it is asked for three times). Never while the menu shows one of those. */
+  /* Full view comes back by itself, and CarPlay in it: after a call or a message has pushed the app aside, and when the car has
+   * started the app because it was the last one (collapsed, so it is asked for three times). Never while the menu shows one of those.
+   * Not after the camera: the home button pressed during it looks the same from here, and asking for full view then may be what froze and
+   * restarted a unit (Zephyre195/lysviewv2.0, issue 14). Opened again by hand, CarPlay is there as before. */
+  bool camera_near() const { return carplay_camera || (camera_at && GetTickCount() - camera_at < CAMERA_MS); }
   void comeBack()
   {
     static const unsigned after[3] = { 200, 2000, 7000 };      /* ms */
     unsigned now = GetTickCount();
+    if (carplay_camera) { camera_at = now | 1; if (left) by_camera = true; }
     bool full = last.layoutState == 4, small = last.layoutState == 2 || last.layoutState == 3;
     if (full && by_car) {
       by_car = false;
@@ -343,7 +348,7 @@ private:
     }
     if (carplay_busy) { if (left) pushed = true; free_since = now; }
     else if (left && !pushed) { if (now - left > 2000) left = 0; }      /* it was somebody's wish */
-    else if (left && small && !changing && !asked_back && now - free_since >= 1000) { asked_back = true; LOG("[view] what had pushed the app aside is over:"); onFull(); }
+    else if (left && !by_camera && small && !changing && !asked_back && now - free_since >= 1000) { asked_back = true; LOG("[view] what had pushed the app aside is over:"); onFull(); }
     else if (by_car && last.layoutState == 2 && !changing && asks < 3 && now - born >= after[asks]) { asks++; LOG("[view] started by the car, time %d:", asks); onFull(); }
     bool on = full && carplay_live == LIVE_YES;
     if (!by_car && on != noted) { noted = on; keep_mark(L"live", on); }
@@ -356,9 +361,11 @@ private:
   int coming = 0;                                      /* 1: the signal of a new picture is on its way to onPicture */
   int shown;                                           /* the size of the picture that is on the screen, 0: none */
   enum { OPEN_MS = 600 };                              /* the unit is still moving things until then; by hand it was never faster */
+  enum { CAMERA_MS = 2000 };                           /* this long after it, the camera still counts */
+  unsigned camera_at = 0;                              /* when it was last seen, 0: never */
   unsigned left = 0, free_since = 0, born = GetTickCount();      /* see comeBack() */
   int asks = 0;
-  bool left_live = false, pushed = false, asked_back = false, noted = false;
+  bool left_live = false, pushed = false, asked_back = false, by_camera = false, noted = false;
 public:
   bool by_car = false;
 private:

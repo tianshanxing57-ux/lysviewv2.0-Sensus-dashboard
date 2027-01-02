@@ -62,7 +62,7 @@ pip install ziglang pillow certifi
 python build.py usb AA
 ```
 
-生成的文件是 `build/usb/CarPlay_v2.3.1.vbf`。
+生成的文件是 `build/usb/CarPlay_v2.3.2.vbf`。
 
 `AA` 是版本字母（两个大写字母）。车机会跳过已经装过的字母，所以**每次打包都要用更靠后的字母**（`AB`、`AC` ……）。
 
@@ -113,6 +113,7 @@ python art/car.py my-car.png Lysview
 
 * 尚未在真车上验证性能、内存占用和稳定性。
 * 运行 CarPlay+ 时请只在应用内使用 CarPlay，原厂 CarPlay 界面可能黑屏。
+* 倒车影像出现后，应用不会自动回到全屏，需要手动点回。有原版用户反馈，倒车时按 Home 键会让车机死机重启，2.3.2 为此做了改动，但还没有实车验证；建议影像消失几秒后再按 Home 键。
 * 全屏尺寸只改在车机内存里，不修改车辆任何文件或设置，不启动本应用重启车机即恢复原样。
 * 请安全驾驶，并遵守当地法律。
 
