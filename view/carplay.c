@@ -15,7 +15,7 @@
 #include "h264.h"
 
 volatile int carplay_link, carplay_size, carplay_live, carplay_x, carplay_y, carplay_w, carplay_h;
-static volatile int wanted, full, new_size, presses, ending;      /* from the page. ending 1: the app is being closed, 2: all is put back */
+static volatile int wanted, full, was_full, new_size, presses, ending;      /* from the page. ending 1: the app is being closed, 2: all is put back */
 
 /* ---- DiPO.exe's memory. It is always loaded at 0x10000 ---- */
 enum { CODE = 0x1E000, CODE_BYTES = 0x1A000 };         /* the functions that were read */
@@ -230,6 +230,10 @@ static int sizes(void)                                 /* does what the page has
   int wish = new_size ? new_size : holds, alone = is.session <= 1 || !is.told;      /* no iPhone, or none has been told a size yet, though the first may be connecting */
   if (!is.settings || !peek(is.settings, v, sizeof v)) return 0;
   int has = size_in(v, 6), next = is.told && peek(is.told + 0x18, t, sizeof t) ? size_in(t, 4) : has;      /* this iPhone, the next one */
+  /* Out of full view and no iPhone there: one that connects now gets the unit's own page, whose decoder fails with the large size (green, or
+   * nothing at all). So it is told the unit's size until full view is back. Not before the first full view: the car has just started the app. */
+  int away = !new_size && holds > 0 && was_full && !full && (is.session <= 1 || !next);      /* once it is the unit's, also while one connects */
+  if (away) wish = -1;
   if (has < 0 || next < 0) {
     if (!new_size) return 0;
     LOGE("[car] not the size that was expected, left alone: %ux%u, %ux%u mm, %x, %u a second; next %d", v[0], v[1], v[2], v[3], v[4], v[5], next);
@@ -237,7 +241,7 @@ static int sizes(void)                                 /* does what the page has
   }
   if (wish) {
     if (is.told && next != (wish > 0) && !set_told(wish > 0)) return -1;
-    if (is.told || is.session <= 1) { holds = wish; new_size = 0; }      /* or the first iPhone is just connecting: once more when it is noted down */
+    if (is.told || is.session <= 1) { if (!away) holds = wish; new_size = 0; }      /* or the first iPhone is just connecting: once more when it is noted down */
     next = wish > 0;
   }
   if (is.told && next && word(is.told + 0x10) != RATE) { LOG("[car] the next iPhone is told %u pictures a second", RATE); if (!poke_word(is.told + 0x10, RATE)) return -1; }
@@ -440,6 +444,7 @@ static void show_picture(u32 n, u32 now)
       carplay_x = FULL_X + (FULL_W - s.width) / 2; carplay_y = FULL_Y + (FULL_H - s.height) / 2; carplay_h = s.height; carplay_w = s.width;
     }
     need_key = 0;
+    if (s.width > (int)unit_size[0] || s.height > (int)unit_size[1]) player_gets = NONE;      /* also where the stream ran before this program did */
   }
   if (i.types & 1 << 5) count.keys++;
   if (need_key) return;                                /* nothing to begin with yet */
@@ -575,7 +580,7 @@ static DWORD worker(void *unused)
     }
     if (ready && now - listed > 2000) { listed = now; programs(); }
     int go = wanted && full;
-    if (now - looked >= (state || lent || !ready ? 40u : 250u)) {
+    if (now - looked >= (state || lent || go || !ready ? 40u : 250u)) {      /* go: an iPhone that connects is to be met before the menu opens its own page */
       looked = now;
       static u32 searched;
       if (!ready) {
@@ -739,6 +744,6 @@ static DWORD fingers(void *unused)
 void carplay_start(void) { choices_remembered(); remembered(); thread_start("carplay", worker, 0, 128 * 1024, 249); thread_start("fingers", fingers, 0, 0, 249); }
 void carplay_resize(int on) { if (on) leave_mark(L"full"); else DeleteFileW(kept(L"full")); new_size = on ? 1 : -1; }
 void carplay_show(int on) { if (on && carplay_live < 0) carplay_live = LIVE_NO; wanted = on; }
-void carplay_full(int on) { full = on; }
+void carplay_full(int on) { full = on; if (on) was_full = 1; }
 void carplay_press(void) { presses++; }
 void carplay_end(void) { ending = 1; for (int i = 0; i < 100 && ending != 2; i++) Sleep(20); }

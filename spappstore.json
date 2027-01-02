@@ -6,18 +6,28 @@
     {
       "id": "0x000000B9",
       "name": "CarPlay+",
-      "version": "2.4.0",
-      "versionCode": 19,
-      "summary": "CarPlay and Android Auto in full view, with a 3D car dashboard, weather and fuel prices for your province in China. Modified from Lysview. Not tried in a car yet: at your own risk.",
+      "version": "2.4.1",
+      "versionCode": 20,
+      "summary": "CarPlay and Android Auto in full view, with a 3D car dashboard, weather and fuel prices for your province in China. Modified from Lysview. 2.4.0 ran in one S60; the latest fixes are not tried in a car yet: at your own risk.",
       "author": "Zephyre195, tianshanxing57-ux",
-      "url": "packages/0x000000B9-2.4.0.zip",
-      "size": 5397472,
-      "sha256": "3dcca95b95519d262b5b6bf9200d26e6e418d4068908e816ff90b4facee35e7b",
+      "url": "packages/0x000000B9-2.4.1.zip",
+      "size": 5398760,
+      "sha256": "d347fc6f11a5ac010a37fbf8c69b5aa5804706703b0e512049e15b5f5d03ffd2",
       "ihu": [
         "3.2"
       ],
       "icon": "images/0x000000B9.png",
       "versions": [
+        {
+          "version": "2.4.0",
+          "versionCode": 19,
+          "url": "packages/0x000000B9-2.4.0.zip",
+          "size": 5397472,
+          "sha256": "3dcca95b95519d262b5b6bf9200d26e6e418d4068908e816ff90b4facee35e7b",
+          "ihu": [
+            "3.2"
+          ]
+        },
         {
           "version": "2.3.2",
           "versionCode": 18,

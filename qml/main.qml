@@ -112,7 +112,7 @@ Item {
     onAndroidStageChanged: { fresh = androidStage === 6; offer(); if (androidStage !== 6 && page === "aa") page = "android" }
     onAndroidPictureChanged: if (!androidPicture && page === "aa") page = "android"
     onShowingChanged: if (showing) page = "home"
-    onFullChanged: if (!full) { page = "home"; command(2, 0) } else offer()
+    onFullChanged: { if (!full) { page = "home"; command(2, 0) } else { offer(); ready.restart() } }
 
     // Non-blocking toast message
     property string toastText: ""
@@ -145,15 +145,53 @@ Item {
                            : waiting ? tr("Waiting for iPhone", "等待连接 iPhone")
                            : tr("Connect iPhone", "连接 iPhone")
     property bool waiting: false
-    onCarChanged: if (car !== 1) waiting = false
+    onCarChanged: { if (car !== 1) waiting = false; ready.restart() }
+    onLargeChanged: ready.restart()
+    // In full view the next iPhone that connects opens here by itself: otherwise the car's own CarPlay page takes the place of this app
+    Timer {
+        id: ready; interval: 1000
+        onTriggered: if (plane.full && plane.car === 1 && plane.large && plane.live <= 0 && plane.androidStage !== 6 && plane.page !== "aa") plane.command(2, 1)
+    }
+    property string androidLine: android === 2 ? tr("Turning off", "正在关闭")
+                               : android === -1 ? tr("Ended. Tap to start", "已退出，点击重开")
+                               : android !== 1 ? tr("Tap to turn on", "点击开启")
+                               : androidBad ? tr("No picture", "无画面，点击查看")
+                               : androidStage === 6 ? tr("Phone connected", "手机已连接")
+                               : androidStage > 0 && androidStage < 6 ? tr("Connecting", "正在连接")
+                               : tr("Connect phone", "连接安卓手机")
+    function openAndroid() {
+        if (androidStage === 6 && !androidBad) { page = "aa"; return }
+        if (android === 0 || android === -1) command(30, 1)
+        page = "android"
+    }
 
     property string next: {
         if (car < 0) return tr("Nothing was changed. CarPlay goes on as the car has it.", "未作任何修改，CarPlay 保持原厂行为。")
         if (live < 0) return tr("If it stays like this, unplug the iPhone and connect it again.", "若持续如此，请拔下并重新连接 iPhone。")
         if (size === 1) return tr("Leave CarPlay+ open, unplug the iPhone and connect it again for full size.", "保持 CarPlay+ 打开，重插 iPhone 后将切换为全屏尺寸。")
         if (size === 3) return tr("Leave CarPlay+ open, unplug the iPhone and connect it again for the car's size.", "保持 CarPlay+ 打开，重插 iPhone 后将恢复原厂尺寸。")
-        if (size === 2) return tr("Use CarPlay only in CarPlay+ now. The car's own CarPlay view may stay black.", "请仅在 CarPlay+ 内使用 CarPlay，原厂 CarPlay 界面可能保持黑屏。")
+        if (size === 2) return tr("Use CarPlay only in CarPlay+ now. The car's own CarPlay view may be black or green until the iPhone is connected again.", "请仅在 CarPlay+ 内使用 CarPlay。原厂 CarPlay 界面可能黑屏或绿屏，重插 iPhone 可恢复。")
         return tr("Full size is remembered each time CarPlay+ starts, until you choose the car's size.", "全屏尺寸将被记住并在每次启动 CarPlay+ 时自动启用。")
+    }
+
+    // On the home screen the unit keeps the top of the place for its banner, which is see-through and empty while this app is open. Nothing to press: taps there are the unit's
+    Rectangle {
+        objectName: "banner"
+        visible: !plane.full && plane.safeWidth > 0 && plane.freeY > plane.safeY
+        x: plane.safeX; y: plane.safeY; width: plane.safeWidth; height: plane.freeY - plane.safeY
+        color: theme.surface
+        Rectangle { anchors.fill: parent; color: theme.raised; opacity: theme.day ? 0.16 : 0.12 }
+        Image { id: badge; x: 40; anchors.verticalCenter: parent.verticalCenter; width: 72; height: 72; fillMode: Image.PreserveAspectFit; smooth: true; source: "../tile_icon.png" }
+        Column {
+            x: badge.status === Image.Ready ? 140 : 40; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+            Text { text: "CarPlay+"; color: theme.text; font.pixelSize: 34; font.weight: Font.DemiBold }
+            Text {
+                objectName: "bannerLine"
+                text: [carPage.reach > 0 ? plane.tr("Range ", "续航 ") + carPage.reach + " " + carPage.far : "",
+                       online.weather ? (online.townLabel + " " + online.degrees + " " + online.sky[1]).trim() : ""].filter(function(s) { return s !== "" }).join("  ·  ") || plane.homeDate
+                color: theme.text2; font.pixelSize: 22
+            }
+        }
     }
 
     Rectangle {
@@ -347,14 +385,14 @@ Item {
                         }
                     }
 
-                    // 4. Primary Tiles Row (CarPlay + Range)
+                    // 4. Primary Tiles Row (CarPlay + Android Auto + Range)
                     Item {
                         x: 24; y: 510; width: 700; height: 134
 
                         // CarPlay tile (left)
                         Item {
                             objectName: "carplayTile"
-                            x: 0; y: 0; width: 344; height: 134
+                            x: 0; y: 0; width: 226; height: 134
                             enabled: plane.car > 0
                             opacity: enabled ? 1 : 0.55
                             Rectangle {
@@ -362,15 +400,11 @@ Item {
                                 color: carplayPress.pressed ? theme.mainDown : theme.main
                             }
                             Column {
-                                x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 4
-                                Text { text: "CarPlay"; color: theme.mainText; font.pixelSize: 32; font.weight: Font.DemiBold }
+                                x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                Text { text: "CarPlay"; color: theme.mainText; font.pixelSize: 30; font.weight: Font.DemiBold }
                                 Text { text: plane.carplay; color: theme.mainText; opacity: 0.86; font.pixelSize: 17 }
                             }
-                            Rectangle {
-                                anchors.right: parent.right; anchors.rightMargin: 26; anchors.verticalCenter: parent.verticalCenter
-                                width: 48; height: 48; radius: 24; color: "#24000000"
-                                Image { anchors.centerIn: parent; width: 24; height: 24; source: "forward" + (theme.day ? ".png" : "-day.png") }
-                            }
+                            Image { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; width: 20; height: 20; opacity: 0.7; source: "forward" + (theme.day ? ".png" : "-day.png") }
                             MouseArea {
                                 id: carplayPress
                                 anchors.fill: parent
@@ -383,10 +417,29 @@ Item {
                             }
                         }
 
+                        // Android Auto tile (middle)
+                        Item {
+                            objectName: "androidTile"
+                            x: 237; y: 0; width: 226; height: 134
+                            Rectangle {
+                                anchors.fill: parent; radius: 18
+                                color: androidPress.pressed ? theme.raised : theme.card
+                                border.width: plane.androidStage === 6 ? 2 : 1
+                                border.color: plane.androidStage === 6 ? theme.main : androidPress.pressed ? theme.borderStrong : theme.border
+                            }
+                            Column {
+                                x: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                                Text { text: "Android Auto"; color: theme.text; font.pixelSize: 27; font.weight: Font.DemiBold }
+                                Text { objectName: "androidLine"; width: 190; elide: Text.ElideRight; text: plane.androidLine; color: theme.text2; font.pixelSize: 17 }
+                            }
+                            Image { anchors.right: parent.right; anchors.rightMargin: 14; y: 16; width: 20; height: 20; opacity: 0.7; source: "forward" + theme.end }
+                            MouseArea { id: androidPress; anchors.fill: parent; onClicked: plane.openAndroid() }
+                        }
+
                         // Range / The car tile (right)
                         Item {
                             objectName: "carTile"
-                            x: 356; y: 0; width: 344; height: 134
+                            x: 474; y: 0; width: 226; height: 134
                             Rectangle {
                                 anchors.fill: parent; radius: 18
                                 color: carPress.pressed ? theme.raised : theme.card
@@ -394,11 +447,11 @@ Item {
                                 border.color: carPress.pressed ? theme.borderStrong : theme.border
                             }
                             Row {
-                                x: 28; anchors.verticalCenter: parent.verticalCenter; spacing: 12
+                                x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 9
                                 Text {
                                     id: miles; objectName: "miles"
                                     text: carPage.reach > 0 ? carPage.reach : "--"
-                                    color: theme.text; font.pixelSize: carPage.reach > 999 ? 46 : 54; font.weight: Font.Light
+                                    color: theme.text; font.pixelSize: carPage.reach > 999 ? 40 : 50; font.weight: Font.Light
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Column {
@@ -409,15 +462,15 @@ Item {
                                     }
                                     Text {
                                         text: carPage.reach > 0
-                                            ? (carPage.far === "mi" ? plane.tr("mi to empty", "续航里程") : plane.tr("km to empty", "续航里程"))
+                                            ? (carPage.far === "mi" ? plane.tr("to empty", "续航里程") : plane.tr("to empty", "续航里程"))
                                             : plane.tr("The car", "车辆状态")
                                         color: theme.text2; font.pixelSize: 17
                                     }
                                 }
                             }
                             Image {
-                                anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
-                                width: 22; height: 22; opacity: 0.7; source: "forward" + theme.end
+                                anchors.right: parent.right; anchors.rightMargin: 14; y: 16
+                                width: 20; height: 20; opacity: 0.7; source: "forward" + theme.end
                             }
                             MouseArea { id: carPress; anchors.fill: parent; onClicked: plane.page = "car" }
                         }

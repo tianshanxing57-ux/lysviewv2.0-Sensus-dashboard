@@ -35,6 +35,7 @@ extern "C" int ihu_main(void)
 #ifdef CARPLAY_ONLY
   if (!has_mark(L"full")) keep_mark(L"full", 1);           /* always the full size: there is no button for it */
 #else
+  if (!has_mark(L"sized")) { keep_mark(L"sized", 1); keep_mark(L"full", 1); }      /* the full size from the first start on, until the settings say otherwise */
   picture_run();
 #endif
 
