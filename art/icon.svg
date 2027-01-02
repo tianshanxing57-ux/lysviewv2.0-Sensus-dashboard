@@ -1,15 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
-  <clipPath id="c"><rect width="512" height="512" rx="116"/></clipPath>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1638"/><stop offset="1" stop-color="#2468d8"/></linearGradient>
-</defs>
-<g clip-path="url(#c)">
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <!-- the road -->
-  <path d="M214 300 L298 300 L452 512 L60 512 Z" fill="#081026"/>
-  <path d="M214 300 L60 512 M298 300 L452 512" stroke="#ffffff" stroke-width="16" stroke-linecap="round" fill="none"/>
-  <path d="M256 326 L256 354 M256 390 L256 434 M256 474 L256 512" stroke="#8fc2ff" stroke-width="16" stroke-linecap="round" fill="none"/>
-  <!-- the plus -->
-  <path d="M256 72 V248 M168 160 H344" stroke="#ffffff" stroke-width="52" stroke-linecap="round" fill="none"/>
-</g>
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14275a"/><stop offset="1" stop-color="#2a6fe0"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#g)"/>
+<!-- tyres -->
+<rect x="92" y="372" width="62" height="74" rx="20" fill="#ffffff"/><rect x="358" y="372" width="62" height="74" rx="20" fill="#ffffff"/>
+<!-- mirrors -->
+<path d="M104 250 h-34 c-16 0 -22 10 -22 20 c0 12 10 18 24 18 h34 Z M408 250 h34 c16 0 22 10 22 20 c0 12 -10 18 -24 18 h-34 Z" fill="#ffffff"/>
+<!-- cabin and body -->
+<path d="M108 282 L150 184 C160 160 180 148 206 146 C240 142 272 142 306 146 C332 148 352 160 362 184 L404 282 C430 292 442 312 442 340 V378 C442 394 430 404 414 404 H98 C82 404 70 394 70 378 V340 C70 312 82 292 108 282 Z" fill="#ffffff"/>
+<!-- windscreen -->
+<path d="M146 270 L179 193 C184 182 193 176 207 175 C240 172 272 172 305 175 C319 176 328 182 333 193 L366 270 C300 262 212 262 146 270 Z" fill="#1b3f8c"/>
+<!-- headlamps and grille -->
+<path d="M98 320 C126 318 158 326 178 342 C158 352 124 352 104 346 C96 342 94 328 98 320 Z M414 320 C386 318 354 326 334 342 C354 352 388 352 408 346 C416 342 418 328 414 320 Z" fill="#7cc4ff"/>
+<rect x="204" y="336" width="104" height="30" rx="12" fill="#1b3f8c"/>
+<!-- the plus, top right -->
+<path d="M408 58 V166 M354 112 H462" stroke="#ffffff" stroke-width="36" stroke-linecap="round" fill="none"/>
 </svg>
