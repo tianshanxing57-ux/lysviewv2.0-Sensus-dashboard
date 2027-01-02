@@ -119,6 +119,7 @@ python art/car.py my-car.png Lysview
 ## 开发
 
 * 界面在 `qml/`，原生代码在 `view/`，打包脚本是 `build.py`。
+* 在 Linux 电脑上运行 `bash preview.sh` 可预览界面，天气和油价会真实联网。所需软件包和快捷键见脚本开头；CarPlay 和车辆数据不在预览范围内。
 * `art/simulator.html` 是界面设计模拟器，用浏览器打开即可（需联网加载 three.js）。
 * 车机画不了实时 3D，车模是预先渲染的图片（`qml/car3d/`）。修改模型后运行 `python art/stage3d.py` 重新渲染。
 * 发布更新时，`app.conf` 里的 `Version` 必须比当前高，车机才会提示升级。
