@@ -39,10 +39,10 @@ Item {
     property string at: ""
     property string kept: ""
     property string fuelKept: ""                  // the last fuel prices that came
-    // chosen format: apps(unused)|weatherPill|fuelPill|welcome|lang(en/zh)|carInfo|fuelCode
+    // chosen format: apps(unused)|weatherPill|fuelPill|unused|lang(en/zh)|carInfo|fuelCode
     property string chosen: ""
     property var choices: chosen === "" ? [] : chosen.split("|")
-    function wants(which) { return choices.length <= which || choices[which] !== "0" } // 1 weather, 2 fuel, 3 welcome, 5 carInfo
+    function wants(which) { return choices.length <= which || choices[which] !== "0" } // 1 weather, 2 fuel, 5 carInfo
     property bool zh: choices.length <= 4 || choices[4] !== "en"                       // default: Chinese
     property string fuelCode: (choices.length > 6 && online.isCnFuel(choices[6])) ? choices[6] : "95"
     function tr(en, cn) { return zh ? cn : en }
@@ -81,6 +81,7 @@ Item {
         granted: plane.granted; at: plane.at
         zh: plane.zh
         selectedFuel: plane.fuelCode
+        fuelWanted: plane.wants(2)
         awake: plane.full && !plane.showing && !plane.androidShown && (plane.page === "home" || plane.page === "weather" || plane.page === "fuel" || plane.page === "town")
         page: plane.page
         onCommand: plane.command(what, value)
@@ -111,13 +112,7 @@ Item {
     onAndroidStageChanged: { fresh = androidStage === 6; offer(); if (androidStage !== 6 && page === "aa") page = "android" }
     onAndroidPictureChanged: if (!androidPicture && page === "aa") page = "android"
     onShowingChanged: if (showing) page = "home"
-    onFullChanged: if (!full) { page = "home"; command(2, 0) } else if (!greeted) { greeted = true; if (wants(3)) greeting.restart(); offer() } else offer()
-
-    property bool greeted: false
-    SequentialAnimation {
-        id: greeting
-        ScriptAction { script: { pages.opacity = 1 } }   // Qt 5.1: no welcome animation, only the Drive view moves
-    }
+    onFullChanged: if (!full) { page = "home"; command(2, 0) } else offer()
 
     // Non-blocking toast message
     property string toastText: ""
@@ -251,7 +246,7 @@ Item {
                             x: 30; y: 26; spacing: 10
                             Rectangle {
                                 width: 10; height: 10; radius: 5; anchors.verticalCenter: parent.verticalCenter
-                                color: carPage.wrong ? theme.warn : theme.good
+                                color: carPage.wrong ? theme.warn : carPage.known ? theme.good : theme.text2   // grey: nothing is known of the car
                             }
                             Text {
                                 objectName: "date"
@@ -615,12 +610,12 @@ Item {
                                         }
                                     }
                                 }
-                                // Outside temp (from Open-Meteo)
+                                // Temperature of the town, from the weather
                                 Rectangle {
                                     width: 108; height: 48; radius: 10; color: theme.surface; border.width: 1; border.color: theme.border
                                     Column {
                                         x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                                        Text { text: plane.tr("Outside", "车外温度"); color: theme.text2; font.pixelSize: 11 }
+                                        Text { text: plane.tr("Local temp", "当地气温"); color: theme.text2; font.pixelSize: 11 }
                                         Row {
                                             spacing: 2
                                             Text { text: online.hasTemp ? online.tempValue : "--"; color: theme.text; font.pixelSize: 18; font.weight: Font.DemiBold }
@@ -726,18 +721,11 @@ Item {
                         Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: theme.border }
                     }
                     Choice {
-                        objectName: "lang"
+                        objectName: "lang"; last: true
                         name: plane.tr("Language", "语言")
                         options: ["English", "中文"]
                         current: plane.zh ? 1 : 0
                         onPicked: plane.choose(4, which === 1 ? "zh" : "en")
-                    }
-                    Toggle {
-                        objectName: "welcome"
-                        name: plane.tr("Welcome", "迎宾灯光"); last: true
-                        detail: plane.tr("The headlamps come on when the app opens", "启动应用时播放前大灯点亮动画")
-                        on: plane.wants(3)
-                        onTapped: plane.choose(3, on ? 0 : 1)
                     }
                 }
 
