@@ -2369,16 +2369,31 @@
       w -= doorMask * smoothstep(0.18, 0.30, t) * (1 - smoothstep(0.34, 0.66, t)) * 0.040;
       w += Math.exp(-Math.pow((t - 0.78) / 0.072, 2)) * 0.022;
       [S60_XF, S60_XR].forEach(wx => {
-        const lip = Math.exp(-Math.pow((Math.hypot(x - wx, y - S60_WY) - (S60_R_ARCH + 0.025)) / 0.068, 2));
-        if (y > S60_WY - 0.04) w += lip * 0.026;
+        // 轮眉：在轮拱边缘最鼓，向外平缓过渡；轮心以下竖直延伸并逐渐收平，避免折痕和台阶
+        const d = Math.max(0, (y > S60_WY ? Math.hypot(x - wx, y - S60_WY) : Math.abs(x - wx)) - S60_R_ARCH);
+        w += 0.020 * Math.exp(-Math.pow(d / 0.15, 2)) * smoothstep(yBot, S60_WY + 0.10, y);
       });
       return Math.max(0.02, w);
     }
 
     /* ----- 统一的前/后包角 C1 连续参数化曲面（零尖点、零接缝、所有灯具严格贴合） ----- */
     // theta ∈ [0, π]：0=右前翼子板(x=1.90, +Z)，π/2=车头正中(z=0)，π=左前翼子板(x=1.90, -Z)
+    // 侧围在接缝处的斜率：包角从同样的斜率起步，逐渐过渡，接缝处才没有折线
+    const S60_SEAM_E = 0.004, S60_SEAM_SLOPES = new Map();
+    function s60SeamSlope(seam, y) {
+      const k = seam + "|" + Math.round(y * 2000);
+      if (!S60_SEAM_SLOPES.has(k)) {
+        const e = seam > 0 ? -S60_SEAM_E : S60_SEAM_E;
+        S60_SEAM_SLOPES.set(k, (s60SideHalfWidth(seam + e, y) - s60SideHalfWidth(seam, y)) / e);
+      }
+      return S60_SEAM_SLOPES.get(k);
+    }
+    const S60_BELT_SLOPE = (splBeltY(S60_FRONT_SEAM_X) - splBeltY(S60_FRONT_SEAM_X - S60_SEAM_E)) / S60_SEAM_E;
+    // 包角网格在接缝附近加密
+    function s60WrapAng(t) { return Math.PI * lerp(t, (1 - Math.cos(Math.PI * t)) / 2, 0.85); }
     function frontTopY(theta) {
-      return lerp(splBeltY(S60_FRONT_SEAM_X), 0.720, Math.pow(Math.max(0, Math.sin(theta)), 1.32));
+      const s = Math.max(0, Math.sin(theta));
+      return lerp(splBeltY(S60_FRONT_SEAM_X), 0.720, Math.pow(s, 1.32)) + S60_BELT_SLOPE * 0.445 * Math.pow(s, 0.68) * Math.pow(1 - s, 2);
     }
     function frontBotY(theta) {
       return lerp(splBaseY(S60_FRONT_SEAM_X), 0.215, Math.pow(Math.max(0, Math.sin(theta)), 1.08));
@@ -2397,7 +2412,7 @@
       const c = Math.cos(theta);
       // z 使用纯 cos(theta) 确保车头中线 z=0 处无导数尖点，x 使用 sin^0.68 实现圆滑包裹转角
       let x = S60_FRONT_SEAM_X + (xN - S60_FRONT_SEAM_X) * Math.pow(s, 0.68);
-      let z = w * c;
+      let z = (w + s60SeamSlope(S60_FRONT_SEAM_X, y) * (x - S60_FRONT_SEAM_X) * Math.pow(1 - s, 5)) * c;
       // 前杠两侧进气口处微凹雕塑面
       const dT = Math.abs(theta - Math.PI * 0.5);
       const cheekMask = Math.exp(-Math.pow((dT - 0.78) / 0.22, 2)) * Math.exp(-Math.pow((v - 0.28) / 0.14, 2));
@@ -2441,7 +2456,7 @@
       const c = Math.cos(phi);
       // 车尾较车头肩部更方正饱满（指数 0.50），纯 cos(phi) 保持尾门中央平滑
       let x = S60_REAR_SEAM_X + (xN - S60_REAR_SEAM_X) * Math.pow(s, 0.50);
-      let z = w * c;
+      let z = (w + s60SeamSlope(S60_REAR_SEAM_X, y) * (x - S60_REAR_SEAM_X) * Math.pow(1 - s, 7)) * c;
       // 中央梯形牌照框轻微内凹型面（对齐实拍图 S 60 黑色牌照宽度与折棱位置）
       const plateHalfW = lerp(0.28, 0.35, smoothstep(0.50, 0.80, v));
       const plateZ = 1 - smoothstep(plateHalfW - 0.05, plateHalfW + 0.03, Math.abs(z));
@@ -2499,7 +2514,25 @@
       pushR(S60_REAR_SEAM_X, -0.92, dense ? 56 : 11);
       pushR(-0.92, 1.02, dense ? 48 : 7);
       pushR(1.02, S60_FRONT_SEAM_X, dense ? 56 : 11);
-      return Array.from(set).sort((a, b) => a - b);
+      if (!dense) return Array.from(set).sort((a, b) => a - b);
+      // 轮拱范围内按角度取点，圆弧才圆；两端各留一对紧挨的站位，形成干净的竖直边
+      const inArch = x => [S60_XF, S60_XR].some(w => Math.abs(x - w) < S60_R_ARCH + 0.006);
+      const xs = Array.from(set).filter(x => !inArch(x));
+      [S60_XF, S60_XR].forEach(w => {
+        for (let i = 0; i <= 64; i++) xs.push(w - Math.cos(i / 64 * Math.PI) * (S60_R_ARCH - 1e-5));
+        xs.push(w - S60_R_ARCH - 1e-4, w + S60_R_ARCH + 1e-4);
+      });
+      return xs.sort((a, b) => a - b);
+    }
+
+    // 侧围法线直接由曲面公式求出，不受轮拱处网格疏密和歪斜的影响
+    function s60SideNormal(x, y, side) {
+      const e = 0.003, xa = Math.max(S60_REAR_SEAM_X, x - e), xb = Math.min(S60_FRONT_SEAM_X, x + e);
+      const dx = (s60SideHalfWidth(xb, y) - s60SideHalfWidth(xa, y)) / (xb - xa);
+      const lo = Math.max(splBaseY(x), y - e), hi = Math.min(splBeltY(x), y + e);
+      const dy = (s60SideHalfWidth(x, hi) - s60SideHalfWidth(x, lo)) / (hi - lo);
+      const l = Math.hypot(dx, dy, 1);
+      return [-dx / l, -dy / l, side / l];
     }
 
     function buildS60SurfaceGrids(dense) {
@@ -2517,7 +2550,7 @@
           }
           return side > 0 ? pts : pts.reverse();
         });
-        surfaces.push({ rows, mat: "body", wire: true });
+        surfaces.push({ rows, mat: "body", wire: true, side });
 
         // 乘员舱侧窗下肩部台阶
         const deckXs = [];
@@ -2536,7 +2569,7 @@
       for (let i = 0; i <= nHX; i++) {
         const u = i / nHX, pts = [];
         for (let j = 0; j <= nHZ; j++) {
-          const theta = lerp(0, Math.PI, j / nHZ);
+          const theta = s60WrapAng(j / nHZ);
           const s = Math.sin(theta), c = Math.cos(theta);
           const pFront = evalFrontWrap(theta, 1.0, 0);
           const x = lerp(0.78, pFront[0], u);
@@ -2554,16 +2587,16 @@
 
       // 完整一体式前包围包角（右翼子板 θ=0 → 车头正中 → 左翼子板 θ=π）
       const nFT = dense ? 96 : 18, nFV = dense ? 34 : 6;
-      const fRows = buildWrapPatchRows(evalFrontWrap, 0, Math.PI, () => 0, () => 1, 0, nFT, nFV, true);
+      const fRows = buildWrapPatchRows((t, v) => evalFrontWrap(s60WrapAng(t), v, 0), 0, 1, () => 0, () => 1, 0, nFT, nFV, true);
       surfaces.push({ rows: fRows, mat: "body", wire: true });
 
       // 后备箱盖 + 鸭尾造型（前缘对接后挡风玻璃，后缘逐顶点严格锁死 evalRearWrap(phi, 1)）
-      const nTX = dense ? 14 : 6, nTZ = dense ? 30 : 12;
+      const nTX = dense ? 14 : 6, nTZ = dense ? 96 : 18;
       const trunkRows = [];
       for (let i = 0; i <= nTX; i++) {
         const u = i / nTX, pts = [];
         for (let j = 0; j <= nTZ; j++) {
-          const phi = lerp(0, Math.PI, j / nTZ);
+          const phi = s60WrapAng(j / nTZ);
           const s = Math.sin(phi), c = Math.cos(phi);
           const pRear = evalRearWrap(phi, 1.0, 0);
           const x = lerp(-1.72, pRear[0], u);
@@ -2580,7 +2613,7 @@
 
       // 完整一体式后包围包角（右后翼子板 φ=0 → 车尾正中 → 左后翼子板 φ=π）
       const nRT = dense ? 96 : 18, nRV = dense ? 34 : 6;
-      const rRows = buildWrapPatchRows(evalRearWrap, 0, Math.PI, () => 0, () => 1, 0, nRT, nRV, false);
+      const rRows = buildWrapPatchRows((t, v) => evalRearWrap(s60WrapAng(t), v, 0), 0, 1, () => 0, () => 1, 0, nRT, nRV, false);
       surfaces.push({ rows: rRows, mat: "body", wire: true });
 
       // 溜背车顶
@@ -3968,6 +4001,10 @@
       const bodyGeos = [];
       buildS60SurfaceGrids(true).forEach(s => {
         const geo = buildGridGeo(s.rows, false, false);
+        if (s.side) {
+          const p = geo.attributes.position, n = geo.attributes.normal;
+          for (let i = 0; i < p.count; i++) n.setXYZ(i, ...s60SideNormal(p.getX(i), p.getY(i), s.side));
+        }
         if (s.mat !== "glass") bodyGeos.push(geo);
         s60Root.add(new THREE.Mesh(geo, s.mat === "glass" ? s60GlassMat : s60BodyMat));
         if (s.wire) s60Root.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 22), s60WireMat));
@@ -4028,7 +4065,7 @@
         bP.position.set(-0.22, 1.18, side * 0.708); bP.rotation.x = side * -0.42; s60Root.add(bP);
         const cD = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.36, 0.02), s60DarkTrimMat);
         cD.position.set(-1.05, 1.16, side * 0.715); cD.rotation.x = side * -0.44; cD.rotation.z = -0.18; s60Root.add(cD);
-        const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.036, 0.045), s60DarkTrimMat); skirt.position.set(0.04, 0.168, side * 0.842); s60Root.add(skirt);
+        const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.085, 0.036, 0.045), s60DarkTrimMat); skirt.position.set(0.045, 0.168, side * 0.842); s60Root.add(skirt);
       });
 
       // 5) 柔和贴体微光晕 + 渐隐近光地面光毯（移至外侧 T 锤头处，避免遮蔽内侧双层光刃！）
@@ -4061,9 +4098,17 @@
       // 7) 底盘、轮拱内衬与四轮总成
       const pan = new THREE.Mesh(new THREE.BoxGeometry(4.18, 0.14, 1.48), matteCladMat); pan.position.set(0.02, 0.22, 0); s60Root.add(pan);
       const wellMat = new THREE.MeshBasicMaterial({ color: 0x07090c });
+      const wellLinerMat = new THREE.MeshBasicMaterial({ color: 0x07090c, side: THREE.DoubleSide });
       [[S60_XF, 0.66], [S60_XF, -0.66], [S60_XR, 0.66], [S60_XR, -0.66]].forEach(([wx, wz]) => {
         const well = new THREE.Mesh(new THREE.CylinderGeometry(S60_R_ARCH - 0.008, S60_R_ARCH - 0.008, 0.42, 32), wellMat);
         well.rotation.x = Math.PI / 2; well.position.set(wx, S60_WY, wz); s60Root.add(well);
+        // 内衬从车身边缘一直接到轮拱深处，否则从缝隙里能看到保险杠内侧
+        const side = Math.sign(wz), path = [], R = S60_R_ARCH - 0.001;
+        for (let i = 0; i <= 8; i++) path.push([wx + R, lerp(splBaseY(wx + R) + 0.004, S60_WY, i / 8)]);
+        for (let i = 1; i < 48; i++) path.push([wx + Math.cos(i / 48 * Math.PI) * R, S60_WY + Math.sin(i / 48 * Math.PI) * R]);
+        for (let i = 0; i <= 8; i++) path.push([wx - R, lerp(S60_WY, splBaseY(wx - R) + 0.004, i / 8)]);
+        const liner = new THREE.Mesh(buildGridGeo(path.map(([x, y]) => [[x, y, side * (s60SideHalfWidth(x, y) - 0.003)], [x, y, side * 0.45]]), false, false), wellLinerMat);
+        s60Root.add(liner);
       });
       const wheelMats = {
         tireTread: new THREE.MeshStandardMaterial({ map: createTireTreadTexture(), roughness: 0.86 }),
