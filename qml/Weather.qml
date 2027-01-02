@@ -30,8 +30,8 @@ Item {
             Column {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 6
                 Text { objectName: "sky"; width: 320; text: online.sky[1]; color: theme.text; font.pixelSize: 28; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                Text { objectName: "feels"; color: theme.text2; font.pixelSize: 20; text: page.now ? plane.tr("Feels like ", "体感 ") + Math.round(page.now.apparent_temperature) + "°" : "" }
-                Text { color: theme.text2; font.pixelSize: 20; text: page.now ? plane.tr("Wind ", "风速 ") + Math.round(page.now.wind_speed_10m) + " mph" : "" }
+                Text { objectName: "feels"; color: theme.text2; font.pixelSize: 20; text: page.now && online.known(page.now.apparent_temperature) ? plane.tr("Feels like ", "体感 ") + Math.round(page.now.apparent_temperature) + "°" : "" }
+                Text { color: theme.text2; font.pixelSize: 20; text: page.now && online.known(page.now.wind_speed_10m) ? plane.tr("Wind ", "风速 ") + Math.round(page.now.wind_speed_10m) + " mph" : "" }
             }
         }
 
@@ -80,5 +80,5 @@ Item {
         }
     }
 
-    Place { credit: plane.tr("Weather by Open-Meteo.com", "天气数据来源：Open-Meteo.com"); onChangeAsked: page.placeAsked() }
+    Place { credit: plane.tr("CMA model, via Open-Meteo.com", "中国气象局模型 · Open-Meteo.com"); onChangeAsked: page.placeAsked() }
 }
