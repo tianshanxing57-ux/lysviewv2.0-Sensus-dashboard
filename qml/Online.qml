@@ -1,4 +1,4 @@
-// Lysview - online weather (Open-Meteo), town search, and built-in Changzhou fuel ceiling prices. Nothing here is seen.
+// Lysview - online weather (the CMA GRAPES model of the China Meteorological Administration, through Open-Meteo), town search, and built-in Changzhou fuel ceiling prices. Nothing here is seen.
 //
 // A site is asked for with command 41, by its number; view/online.c has the unit let it through and tells so in `granted`. What leaves the car:
 // a place rounded to a tenth of a degree (some 10 km) for the weather, and the name that is typed when a town is looked for.
@@ -111,6 +111,7 @@ Item {
     property var weatherAt: [0, 0]
     property double failed: 0
     property bool asking: false
+    function known(v) { return typeof v === "number" }      // the model's data has gaps: nothing is shown for one, rather than a zero
     function look() {
         var now = Date.now()
         if (!awake || !placed) return
@@ -118,11 +119,11 @@ Item {
         if (weather && now - weatherOf < 1800000 && Math.abs(lat - weatherAt[0]) < 0.15 && Math.abs(lon - weatherAt[1]) < 0.25) return
         asking = true
         var here = [lat, lon]
-        fetch(1, "/v1/forecast?latitude=" + lat.toFixed(1) + "&longitude=" + lon.toFixed(1) + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
-              + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+        fetch(1, "/v1/forecast?models=cma_grapes_global&latitude=" + lat.toFixed(1) + "&longitude=" + lon.toFixed(1) + "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m"
+              + "&hourly=temperature_2m,weather_code,precipitation,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum"
               + "&forecast_days=4&wind_speed_unit=mph&timezone=auto", function(o) {
             asking = false
-            if (o && o.current && o.hourly && o.daily) { weather = o; weatherOf = Date.now(); weatherAt = here; failed = 0 }
+            if (o && o.current && o.hourly && o.daily && known(o.current.temperature_2m) && known(o.current.weather_code)) { weather = o; weatherOf = Date.now(); weatherAt = here; failed = 0 }
             else failed = Date.now()
         })
     }
@@ -155,18 +156,19 @@ Item {
         var o = []
         if (!weather) return o
         var h = weather.hourly, first = weather.current.time.slice(0, 13)
-        for (var i = 0; i < h.time.length && o.length < 7; i++) if (h.time[i].slice(0, 13) > first)
-            o.push([h.time[i].slice(11, 13), kind(h.weather_code[i], h.is_day[i])[0], Math.round(h.temperature_2m[i]) + "°", (h.precipitation_probability[i] || 0) + "%"])
+        for (var i = 0; i < h.time.length && o.length < 7; i++) if (h.time[i].slice(0, 13) > first && known(h.temperature_2m[i]) && known(h.weather_code[i]))
+            o.push([h.time[i].slice(11, 13), kind(h.weather_code[i], h.is_day[i])[0], Math.round(h.temperature_2m[i]) + "°", known(h.precipitation[i]) ? h.precipitation[i].toFixed(1) + "mm" : ""])
         return o
     }
     property var zhWeek: ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
     property var days: {
         var o = [], d = weather ? weather.daily : null
         for (var i = 1; d && i < d.time.length && i < 4; i++) {
+            if (!known(d.weather_code[i]) || !known(d.temperature_2m_max[i]) || !known(d.temperature_2m_min[i])) continue
             var t = d.time[i].split("-")
             var dt = new Date(t[0], t[1] - 1, t[2])
             var name = i === 1 ? (zh ? "明天" : "Tomorrow") : (zh ? zhWeek[dt.getDay()] : Qt.formatDate(dt, "dddd"))
-            o.push([name, kind(d.weather_code[i], 1), (d.precipitation_probability_max[i] || 0) + (zh ? "% 降水" : "% rain"), Math.round(d.temperature_2m_max[i]) + "° / " + Math.round(d.temperature_2m_min[i]) + "°"])
+            o.push([name, kind(d.weather_code[i], 1), known(d.precipitation_sum[i]) ? (zh ? "降水 " : "Rain ") + d.precipitation_sum[i].toFixed(1) + "mm" : "", Math.round(d.temperature_2m_max[i]) + "° / " + Math.round(d.temperature_2m_min[i]) + "°"])
         }
         return o
     }
