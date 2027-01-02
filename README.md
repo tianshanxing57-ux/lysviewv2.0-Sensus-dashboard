@@ -62,7 +62,7 @@ pip install ziglang pillow certifi
 python build.py usb AA
 ```
 
-生成的文件是 `build/usb/CarPlay_v2.4.0.vbf`。
+生成的文件是 `build/usb/CarPlay_v2.4.1.vbf`。
 
 `AA` 是版本字母（两个大写字母）。车机会跳过已经装过的字母，所以**每次打包都要用更靠后的字母**（`AB`、`AC` ……）。
 
