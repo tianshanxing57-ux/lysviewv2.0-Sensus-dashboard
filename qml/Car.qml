@@ -79,9 +79,19 @@ Item {
     property string fuel: there ? amount(0, 0, tenths) : ""
     property string fuelNum: there ? amountNum(0, 0, tenths) : ""
     property string fuelUnit: there ? amountUnit(0, 0) : ""
-    property string speed: there ? amount(1, 1, 1) : ""
-    property string speedNum: there ? amountNum(1, 1, 1) : ""
-    property string speedUnit: there ? amountUnit(1, 1) : ""
+    // The average speed comes now as 28, now as 278, the same in tenths. An average does not jump tenfold, and none is above 130 km/h.
+    property int avgPace: 0
+    function paced(v, before, miles) {
+        if (!(v > 0 && v < 10000)) return 0
+        var tenth = Math.round(v / 10)
+        if (v > (miles ? 80 : 130) || (before > 0 && v >= 20 && Math.abs(v / 10 - before) <= 1 && Math.abs(v - before) > 3)) return tenth
+        return v
+    }
+    onNChanged: { var p = n.length === 38 && n[0] === 1 ? paced(n[34], avgPace, n[31] === 1) : 0; if (p !== avgPace) avgPace = p }
+    property string speedUnit: there && avgPace > 0 && units[1][n[31]] ? units[1][n[31]] : ""
+    property string speedNum: speedUnit !== "" ? String(avgPace) : ""
+    property string speed: speedUnit !== "" ? avgPace + " " + speedUnit : ""
+    property string rawTrip: there ? plane.tr("As the car sends it: ", "车机原始值：") + n.slice(33, 37).join(" / ") + plane.tr(" · units ", " · 单位 ") + n.slice(30, 33).join(" ") : ""
     property string outsideTemp: online.hasTemp ? (online.tempValue + "°C" + (online.townLabel ? " (" + online.townLabel + ")" : "")) : ""
 
     signal learn()
@@ -171,6 +181,6 @@ Item {
         text: plane.tr(
             "Only signals exposed by Volvo QVICIFCarSignal are shown. Numeric tyre bar, 12V battery, coolant/oil level, and odometer are not provided by the head unit.",
             "仅显示车机 QVICIFCarSignal 实时提供的数据；数值胎压、12V 电瓶、水温/机油液位及总里程等字段车机接口暂未开放。"
-        )
+        ) + (car.rawTrip !== "" ? "\n" + car.rawTrip : "")
     }
 }

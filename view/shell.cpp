@@ -266,6 +266,7 @@ protected:
   {
     if (e->timerId() == beat) { onBeat(); return; }
     applyLayout();
+    if (allowed) view->quickWindow()->update();        /* a frame drawn while the unit was still moving things may not have been kept */
     /* shown for two seconds and nothing drawn: the window is hidden and shown again, which brought the first frame of SPAppstore's early versions */
     if (allowed && !frames && ++blank % 8 == 0) {
       LOG("[view] no frame drawn yet: the window is shown again");
@@ -289,6 +290,7 @@ private:
     if (opened && camera_near()) { opened = 0; LOG("[view] not on to full view: the camera"); }
     if (opened && allowed && !changing && GetTickCount() - opened >= OPEN_MS) onFull();
     if (beats++ % 20) return;
+    if (beats % 100 == 41 && !timer) applyLayout();    /* once a second: a change the unit did not tell of, or later than six seconds after */
     comeBack();
     set("car", carplay_link); set("size", carplay_size); set("live", carplay_live);
     set("look", look_state); set("accent", accent_state); set("picture", own_picture);
