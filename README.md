@@ -43,7 +43,7 @@
 车上装有 [Homebrew](https://github.com/aaayd/SPAppstore)（aaayd 开发的车机应用商店）时：
 
 1. 如果以前用 U 盘装过 Lysview，先从车机上删掉。
-2. 在 Homebrew 中打开 **Repositories** → **Add repository**，输入 `tianshanxing57-ux/lysviewv2.0-Sensus-dashboard`。
+2. 在 Homebrew 中打开 **Repositories** → **Add repository**，输入 `tianshanxing57-ux/VolvoSensus-Carplay_plus`。
 3. 打开 **Apps**，选择 **CarPlay+** 的最新版本，点 **Install**。
 
 注意：
