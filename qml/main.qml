@@ -20,12 +20,7 @@ Item {
     property int live: 0                          // 0: no, 1: asking iPhone, 2: picture shown, <0: error
     property int pictureHeight: 0
     signal fullScreenAsked()
-    signal command(int what, int value)           // 1: picture size, 2: show CarPlay, 3: touch, 8: all shut, 10..18: browser, 20: look, 22: accent, 30..37: Android Auto, 40..45: kept/chosen, 60..63: Android touch
-    property int webState: 0
-    property int webProgress: 0
-    property int webTyping: 0
-    property string webUrl: ""
-    property string webTitle: ""
+    signal command(int what, int value)           // 1: picture size, 2: show CarPlay, 3: touch, 8: all shut, 20: look, 22: accent, 30..37: Android Auto, 40..46: kept/chosen/fuel, 60..63: Android touch
     property int android: 0
     property int androidStage: 0
     property int androidPicture: 0
@@ -43,6 +38,7 @@ Item {
     property int granted: 0
     property string at: ""
     property string kept: ""
+    property string fuelKept: ""                  // the last fuel prices that came
     // chosen format: apps(unused)|weatherPill|fuelPill|welcome|lang(en/zh)|carInfo|fuelCode
     property string chosen: ""
     property var choices: chosen === "" ? [] : chosen.split("|")
@@ -91,6 +87,7 @@ Item {
         onFuelPicked: plane.choose(6, code)
     }
     onKeptChanged: online.kept = kept
+    onFuelKeptChanged: online.fuelKept = fuelKept
     property string townFor: "home"
 
     property bool large: size === 1 || size === 2
@@ -106,7 +103,6 @@ Item {
 
     property string page: "home"
     onPageChanged: {
-        if (page !== "web") browser.close()
         if (mirrors !== (page === "aa")) { mirrors = !mirrors; if (mirrors) fresh = false; command(31, mirrors ? 1 : 0) }
     }
     property bool mirrors: false
@@ -115,7 +111,6 @@ Item {
     onAndroidStageChanged: { fresh = androidStage === 6; offer(); if (androidStage !== 6 && page === "aa") page = "android" }
     onAndroidPictureChanged: if (!androidPicture && page === "aa") page = "android"
     onShowingChanged: if (showing) page = "home"
-    function go(site) { page = "web"; browser.open(site) }
     onFullChanged: if (!full) { page = "home"; command(2, 0) } else if (!greeted) { greeted = true; if (wants(3)) greeting.restart(); offer() } else offer()
 
     property bool greeted: false
@@ -210,10 +205,10 @@ Item {
                 anchors.fill: parent
                 visible: plane.full
 
-                // Sub-page shared header (hidden on home and web)
+                // Sub-page shared header (hidden on home)
                 Item {
                     width: parent.width; height: 82
-                    visible: plane.page !== "home" && plane.page !== "web"
+                    visible: plane.page !== "home"
                     Round {
                         objectName: "back"
                         x: 18; y: 12; bare: true; iconSize: 30; name: "Dashboard"; picture: "back"
@@ -226,7 +221,6 @@ Item {
                             "setup": plane.tr("Settings", "系统设置"),
                             "android": "Android Auto",
                             "aa": "Android Auto",
-                            "game": plane.tr("Lights off", "关灯游戏"),
                             "weather": plane.tr("Weather", "天气") + (online.townLabel ? (" · " + online.townLabel) : ""),
                             "fuel": plane.tr("Fuel · Changzhou", "常州油价"),
                             "town": plane.tr("Your town", "选择城市"),
@@ -874,33 +868,6 @@ Item {
                     onCommand: plane.command(what, value)
                     onShowAsked: plane.page = "aa"
                 }
-                Text {
-                    objectName: "score"
-                    x: 34; y: 102; width: parent.width - 68; visible: plane.page === "game"
-                    color: theme.text2; font.pixelSize: 22
-                    text: game.won ? plane.tr("All off after " + game.moves + " taps.", "共点击 " + game.moves + " 次完成！") : plane.tr("A tap also turns the lights next to it. Taps: " + game.moves, "点击方格会同时切换相邻方格。步数：" + game.moves)
-                }
-                Lights {
-                    id: game
-                    objectName: "game"
-                    x: 24; y: 158; width: parent.width - 48; height: 550
-                    visible: plane.page === "game"
-                }
-                Key {
-                    objectName: "newGame"
-                    x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 24
-                    width: box.width - 48; visible: plane.page === "game"
-                    label: plane.tr("New game", "新游戏"); strong: game.won; onTapped: game.begin()
-                }
-                Browser {
-                    id: browser
-                    objectName: "browser"
-                    anchors.fill: parent
-                    visible: plane.page === "web"
-                    state_: plane.webState; progress: plane.webProgress; typing: plane.webTyping === 1; url: plane.webUrl; title: plane.webTitle
-                    onCommand: plane.command(what, value)
-                    onLeaveAsked: plane.page = "home"
-                }
             }
 
             // Alarm Banner (simulator style: dialog surface + borderStrong + warn dot)
@@ -958,7 +925,7 @@ Item {
             onCanceled: tell(1, touchPoints)
         }
         Item {
-            focus: plane.page !== "web" && plane.androidStage === 6
+            focus: plane.androidStage === 6
             Keys.onPressed: { var n = ({ 0x01000080: 1, 0x01000085: 1, 0x01000086: 1, 0x01000083: 2, 0x01000082: 3 })[event.key]; if (n && !event.isAutoRepeat) { plane.command(37, n); event.accepted = true } }
         }
     }

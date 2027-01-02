@@ -1,8 +1,8 @@
-// Lysview - online weather (the CMA GRAPES model of the China Meteorological Administration, through Open-Meteo), town search, and built-in Changzhou fuel ceiling prices. Nothing here is seen.
+// Lysview - online weather (the CMA GRAPES model of the China Meteorological Administration, through Open-Meteo), town search, and Changzhou's fuel ceiling prices (Eastmoney's table of provinces). Nothing here is seen.
 //
 // A site is asked for with command 41, by its number; view/online.c has the unit let it through and tells so in `granted`. What leaves the car:
 // a place rounded to a tenth of a degree (some 10 km) for the weather, and the name that is typed when a town is looked for.
-// Built-in Changzhou fuel prices are used locally; UK retailer feeds are disabled.
+// The fuel question carries nothing about the car.
 import QtQuick 2.0
 
 Item {
@@ -18,22 +18,82 @@ Item {
     signal command(int what, int value)
     signal fuelPicked(string code)
 
-    // as in view/online.c, from 1 (only 1 and 2 are queried; UK fuel sites 3..9 are disabled)
-    property var sites: ["api.open-meteo.com", "geocoding-api.open-meteo.com", "storelocator.asda.com", "fuelprices.esso.co.uk", "www.sgnretail.uk", "fuel.motorfuelgroup.com", "api.sainsburys.co.uk", "www.bp.com", "jetlocal.co.uk"]
+    // as in view/online.c, from 1
+    property var sites: ["api.open-meteo.com", "geocoding-api.open-meteo.com", "datacenter-web.eastmoney.com"]
 
-    // ---- built-in Changzhou, Jiangsu ceiling fuel prices (2026-12-24) ----
-    property var cnPrices: [
-        { code: "92", en: "92# Gasoline",        zh: "92# 汽油",  price: 7.77,  delta: -0.22 },
-        { code: "95", en: "95# Gasoline",        zh: "95# 汽油",  price: 8.26,  delta: -0.23 },
-        { code: "98", en: "98# Gasoline (ref)",  zh: "98# 汽油*", price: 10.33, delta: -0.23 },
-        { code: "0",  en: "0# Diesel",           zh: "0# 柴油",   price: 7.42,  delta: -0.23 },
-        { code: "89", en: "89# Gasoline",        zh: "89# 汽油",  price: 7.28,  delta: -0.20 }
-    ]
-    function isCnFuel(code) { return code === "92" || code === "95" || code === "98" || code === "0" || code === "89" }
+    // ---- fuel prices. Jiangsu's ceiling prices are Changzhou's. Shown: the newest that has come, now or on an earlier start; before any, these ----
+    property var fuelData: ({ date: "2026-12-24", p: { "89": [7.28, -0.20], "92": [7.77, -0.22], "95": [8.26, -0.23], "0": [7.42, -0.23] } })
+    property var grades: ["89", "92", "95", "0"]
+    property var cnPrices: {
+        var names = [["92", "92# Gasoline", "92# 汽油"], ["95", "95# Gasoline", "95# 汽油"], ["0", "0# Diesel", "0# 柴油"], ["89", "89# Gasoline", "89# 汽油"]], o = []
+        for (var i = 0; i < names.length; i++) o.push({ code: names[i][0], en: names[i][1], zh: names[i][2], price: fuelData.p[names[i][0]][0], delta: fuelData.p[names[i][0]][1] })
+        return o
+    }
+    function isCnFuel(code) { return code === "92" || code === "95" || code === "0" || code === "89" }
     property string fuel: isCnFuel(selectedFuel) ? selectedFuel : (placed && isCnFuel(part[2]) ? part[2] : "95")
     property var currentFuelObj: {
         for (var i = 0; i < cnPrices.length; i++) if (cnPrices[i].code === fuel) return cnPrices[i]
         return cnPrices[1]
+    }
+
+    function sensible(price) { return price > 3 && price < 20 }
+    function field(row, name, grade) {                    // "V_92" or "V92"
+        var v = row[name + "_" + grade]
+        if (v === undefined) v = row[name + grade]
+        return v === null || v === undefined || v === "" ? NaN : Number(v)
+    }
+    function readFuel(o) {                                // Eastmoney's answer, newest first; null: not to be used
+        var rows = o && o.result ? o.result.data : null
+        for (var i = 0; rows && i < rows.length; i++) {
+            var r = rows[i]
+            if (String(r.CITYNAME).indexOf("江苏") !== 0) continue
+            var all = []
+            for (var g = 0; g < grades.length; g++) {
+                var price = field(r, "V", grades[g]), change = field(r, "ZDE", grades[g])
+                if (!sensible(price)) return null
+                all.push([price, isNaN(change) ? 0 : change])
+            }
+            // 89 is always the cheapest petrol and 95 the dearest, whatever the columns are called
+            var petrol = all.slice(0, 3).sort(function(a, b) { return a[0] - b[0] }), date = String(r.DIM_DATE).slice(0, 10)
+            if (!/^\d{4}-\d\d-\d\d$/.test(date)) return null
+            return { date: date, p: { "89": petrol[0], "92": petrol[1], "95": petrol[2], "0": all[3] } }
+        }
+        return null
+    }
+
+    // kept on the car: date|89|92|95|0, each "price,change"
+    property string fuelKept: ""
+    onFuelKeptChanged: {
+        var a = fuelKept.split("|"), p = {}
+        if (a.length !== 5 || a[0] < fuelData.date) return
+        for (var g = 0; g < grades.length; g++) {
+            var q = a[g + 1].split(",")
+            if (!sensible(Number(q[0])) || isNaN(Number(q[1]))) return
+            p[grades[g]] = [Number(q[0]), Number(q[1])]
+        }
+        fuelData = { date: a[0], p: p }
+    }
+    function keepFuel(d) {
+        var s = d.date
+        for (var g = 0; g < grades.length; g++) s += "|" + d.p[grades[g]][0] + "," + d.p[grades[g]][1]
+        command(46, 0)
+        for (var i = 0; i < s.length; i++) command(46, s.charCodeAt(i))
+        command(46, -1)
+    }
+
+    property double fuelOf: 0                             // when it last came
+    property double fuelFailed: 0
+    property bool fuelAsking: false
+    function lookFuel() {
+        var now = Date.now()
+        if (!awake || fuelAsking || now - fuelFailed < 600000 || now - fuelOf < 10800000) return
+        fuelAsking = true
+        fetch(3, "/api/data/v1/get?reportName=RPTA_WEB_YJ_JH&columns=ALL&sortColumns=DIM_DATE&sortTypes=-1&pageNumber=1&pageSize=100&source=WEB", function(o) {
+            fuelAsking = false
+            var d = readFuel(o)
+            if (d && d.date >= fuelData.date) { fuelData = d; keepFuel(d); fuelOf = Date.now(); fuelFailed = 0 }
+            else fuelFailed = Date.now()
+        })
     }
     function setFuel(code) {
         if (!isCnFuel(code)) return
@@ -131,8 +191,8 @@ Item {
     onPageChanged: soon.restart()
     onLatChanged: soon.restart()
     onLonChanged: soon.restart()
-    Timer { id: soon; interval: 50; onTriggered: online.look() }
-    Timer { interval: 20000; repeat: true; running: online.awake; onTriggered: online.look() }
+    Timer { id: soon; interval: 50; onTriggered: { online.look(); online.lookFuel() } }
+    Timer { interval: 20000; repeat: true; running: online.awake; onTriggered: { online.look(); online.lookFuel() } }
 
     property string degrees: weather ? Math.round(weather.current.temperature_2m) + "°" : ""
     property bool hasTemp: weather !== null && weather.current !== undefined

@@ -1,14 +1,14 @@
-/* unit.cpp - what the browser needs from the unit's QtVictoriaIF.dll. Nothing here runs before the browser or a test asks for it.
+/* unit.cpp - what the page's questions need from the unit's QtVictoriaIF.dll. Nothing here runs before one is asked.
  *
  * A site: the unit's firewall lets a connection out only when a program with a tile has registered the host with the network framework
  * (QVICIFStreamCore), one at a time. The calls and their order are written up in docs/internet.md. */
 #include "view.h"
-#include "web.h"
+#include "site.h"
 
 struct text { const char *p; unsigned n; };              /* QVICIF_Common_String, handed over by address */
 enum { ACCEPTED = 1, START = 0, STOP = 1, NO_WORD_MS = 2000 };
 
-static web_block *b;
+static site_block *b;
 static void *core;                                       /* holds a registration, or 0 */
 static void *(*instance)();
 static int (*set_on)(void *, void *, unsigned short), (*set_off)(void *), (*connect)(void *, text *, unsigned short, int, text *), (*control)(void *, int);
@@ -39,7 +39,7 @@ static void answer(bool ok, const char *how)
 extern "C" int unit_start(void *block)
 {
   static bool tried;
-  b = (web_block *)block;
+  b = (site_block *)block;
   seen = 0;
   if (!tried) {
     tried = true;
@@ -77,7 +77,7 @@ extern "C" void unit_beat(void)
 }
 extern "C" void unit_end(void) { if (control) release(); }
 
-/* the page's own questions (online.c) go straight out: Qt would ask the unit's proxy, which denies every site, as the browser found out in a car */
+/* the page's own questions (online.c) go straight out: Qt would ask the unit's proxy, which denies every site, as was found out in a car */
 extern "C" void online_road(void *engine)
 {
   static bool done;
