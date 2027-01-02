@@ -20,7 +20,6 @@ Item {
         border.color: toggle.on ? theme.good : theme.border
         Rectangle {
             x: toggle.on ? 33 : 4; y: 4; width: 30; height: 30; radius: 15; color: "#ffffff"
-            Behavior on x { NumberAnimation { duration: 140 } }
         }
     }
     MouseArea { objectName: toggle.objectName + "Key"; anchors.fill: parent; onClicked: toggle.tapped() }

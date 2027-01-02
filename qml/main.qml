@@ -107,7 +107,6 @@ Item {
     property string page: "home"
     onPageChanged: {
         if (page !== "web") browser.close()
-        if (!greeting.running) come.restart()
         if (mirrors !== (page === "aa")) { mirrors = !mirrors; if (mirrors) fresh = false; command(31, mirrors ? 1 : 0) }
     }
     property bool mirrors: false
@@ -122,10 +121,8 @@ Item {
     property bool greeted: false
     SequentialAnimation {
         id: greeting
-        ScriptAction { script: { pages.opacity = 1; stage.welcome() } }
-        PauseAnimation { duration: plane.pace * 10 }
+        ScriptAction { script: { pages.opacity = 1 } }   // Qt 5.1: no welcome animation, only the Drive view moves
     }
-    NumberAnimation { id: come; target: pages; property: "opacity"; from: 0; to: 1; duration: plane.pace }
 
     // Non-blocking toast message
     property string toastText: ""

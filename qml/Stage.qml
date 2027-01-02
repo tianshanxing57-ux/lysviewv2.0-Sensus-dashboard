@@ -1,6 +1,8 @@
 // Lysview - the car stage of the home page, as in the 2.2.0 simulator. The head unit cannot draw 3D, so the pictures in car3d/ were
 // rendered from the simulator's model (art/stage3d.py): 24 views, each for day and night, and what changes on top of them:
-// two more wheel positions, six moments of the airflow, and the front and rear lamps switched off (for the welcome).
+// two more wheel positions, six moments of the airflow, and the front and rear lamps switched off.
+// For Qt 5.1 only the Drive view moves (airflow, wheels, a little shake, and the turn to the side when it starts). Every other
+// button shows a still picture, so nothing runs on this page unless Drive is on.
 import QtQuick 2.0
 
 Item {
@@ -16,17 +18,18 @@ Item {
     property int target: 3
     property bool holo: false
     property bool drive: false
-    property bool spin: false
+    property bool dark: false                             // Lights: the model's lamps switched off
+    property bool beamOn: false                           // Lights: the beam over a picture of one's own
     property int flow: 0
     property int wheel: 0
     property string t: theme.day ? "d" : "n"
-    property bool flowing: (drive || holo) && !custom
+    property bool flowing: (drive || holo) && !custom     // airflow shown: moving in Drive, one still frame in Holo
 
-    function turnTo(v) { spin = false; target = v; if (view !== target) turning.restart() }
-    function toggleDrive() { drive = !drive; wheel = 0; if (drive) turnTo(0) }
-    function welcome() { greet.restart() }
+    function turnTo(v) { turning.stop(); target = v; view = v }                       // at once, no animation
+    function toggleDrive() { drive = !drive; wheel = 0; flow = 0; if (drive) { target = 0; if (view !== 0) turning.restart() } else turning.stop() }
+    function toggleLights() { if (custom) beamOn = !beamOn; else dark = !dark }
 
-    Timer {                                               // to a chosen view, the short way round
+    Timer {                                               // Drive only: to the side view, the short way round
         id: turning
         interval: 45; repeat: true
         onTriggered: {
@@ -35,30 +38,9 @@ Item {
             stage.view = (stage.view + (d <= 12 ? 1 : 23)) % 24
         }
     }
-    Timer { interval: 260; repeat: true; running: stage.spin && stage.visible; onTriggered: stage.view = (stage.view + 1) % 24 }
-    Timer {
-        interval: stage.drive ? 80 : 180; repeat: true; running: stage.flowing && stage.visible
-        onTriggered: { stage.flow = (stage.flow + 1) % 6; if (stage.drive) stage.wheel = (stage.wheel + 1) % 3 }
-    }
-
-    SequentialAnimation {                                 // lamps dark, then the front ones come on, then the rear ones
-        id: greet
-        ScriptAction { script: { frontOff.opacity = 1; rearOff.opacity = 1; beam.opacity = 0 } }
-        ParallelAnimation {
-            SequentialAnimation {
-                PauseAnimation { duration: 150 }
-                NumberAnimation { target: frontOff; property: "opacity"; to: 0; duration: 700; easing.type: Easing.InOutQuad }
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: 700 }
-                NumberAnimation { target: rearOff; property: "opacity"; to: 0; duration: 850; easing.type: Easing.InOutQuad }
-            }
-            SequentialAnimation {                         // the lamps over a picture of one's own
-                NumberAnimation { target: beam; property: "opacity"; to: 1; duration: 500 }
-                PauseAnimation { duration: 600 }
-                NumberAnimation { target: beam; property: "opacity"; to: 0; duration: 500 }
-            }
-        }
+    Timer {                                               // the Drive view: the only loop on this page
+        interval: 80; repeat: true; running: stage.drive && !stage.custom && stage.visible
+        onTriggered: { stage.flow = (stage.flow + 1) % 6; stage.wheel = (stage.wheel + 1) % 3 }
     }
 
     Image { anchors.fill: parent; source: theme.day ? "stage-day.png" : "stage-night.png" }
@@ -72,15 +54,15 @@ Item {
         Shot { name: "c" + stage.t + stage.view }
         Shot { visible: stage.drive && stage.wheel === 1; name: stage.drive ? "w" + stage.t + stage.view + "_1" : "" }
         Shot { visible: stage.drive && stage.wheel === 2; name: stage.drive ? "w" + stage.t + stage.view + "_2" : "" }
-        Shot { id: frontOff; objectName: "lamps"; opacity: 0; visible: opacity > 0; name: "f" + stage.t + stage.view }
-        Shot { id: rearOff; opacity: 0; visible: opacity > 0; name: "r" + stage.t + stage.view }
+        Shot { id: frontOff; objectName: "lamps"; visible: stage.dark; name: stage.dark ? "f" + stage.t + stage.view : "" }
+        Shot { id: rearOff; visible: stage.dark; name: stage.dark ? "r" + stage.t + stage.view : "" }
     }
-    Repeater {                                            // all six stay loaded while the air flows, so nothing flickers
+    Repeater {                                            // Drive: all six stay loaded, so nothing flickers. Holo: only the first, still
         model: 6
         Shot {
             opacity: stage.drive ? 1 : 0.4
             visible: stage.flowing && stage.flow === index
-            name: stage.flowing ? "a" + stage.t + stage.view + "_" + index : ""
+            name: stage.flowing && (stage.drive || index === 0) ? "a" + stage.t + stage.view + "_" + index : ""
         }
     }
 
@@ -90,13 +72,13 @@ Item {
         x: 140; y: 24; width: 420; height: 420 * 450 / 640; smooth: true; cache: false
         source: stage.ownSource
     }
-    Image { id: beam; anchors.fill: own; smooth: true; opacity: 0; visible: stage.custom && opacity > 0; source: "lamps.png" }
+    Image { id: beam; anchors.fill: own; smooth: true; visible: stage.custom && stage.beamOn; source: "lamps.png" }
 
     MouseArea {                                           // drag to turn the car
         anchors.fill: parent
         enabled: !stage.custom
         property real from: 0
-        onPressed: { from = mouse.x; stage.spin = false; turning.stop() }
+        onPressed: { from = mouse.x; turning.stop() }
         onPositionChanged: {
             var steps = (mouse.x - from) / 18
             steps = steps > 0 ? Math.floor(steps) : Math.ceil(steps)
@@ -134,16 +116,11 @@ Item {
         Chip { objectName: "studioKey"; visible: !stage.custom; label: stage.tr("Real", "写实"); on: !stage.holo; onTapped: stage.holo = false }
         Chip { objectName: "holoKey"; visible: !stage.custom; label: stage.tr("Holo", "全息"); on: stage.holo; onTapped: stage.holo = true }
         Chip { objectName: "driveKey"; visible: !stage.custom; label: stage.tr("Drive", "行驶"); on: stage.drive; onTapped: stage.toggleDrive() }
-        Chip { objectName: "lightsKey"; label: stage.tr("Lights", "灯光"); onTapped: stage.welcome() }
-        Chip {
-            objectName: "spinKey"; visible: !stage.custom; label: ""; on: stage.spin; width: 36
-            onTapped: { turning.stop(); stage.spin = !stage.spin }
-            Image { anchors.centerIn: parent; visible: !stage.spin; width: 14; height: 14; source: "forward" + theme.end }
-            Row {
-                anchors.centerIn: parent; visible: stage.spin; spacing: 4
-                Rectangle { width: 3; height: 11; color: theme.mainText }
-                Rectangle { width: 3; height: 11; color: theme.mainText }
-            }
+        Chip { objectName: "lightsKey"; label: stage.tr("Lights", "灯光"); on: stage.custom ? stage.beamOn : !stage.dark; onTapped: stage.toggleLights() }
+        Chip {                                            // turns the car 45 degrees at once, in place of spinning round
+            objectName: "spinKey"; visible: !stage.custom; label: ""; width: 36
+            onTapped: { turning.stop(); stage.view = (stage.view + 3) % 24; stage.target = stage.view }
+            Image { anchors.centerIn: parent; width: 14; height: 14; source: "forward" + theme.end }
         }
     }
 
