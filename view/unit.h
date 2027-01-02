@@ -31,6 +31,7 @@ enum { LIVE_NO_DECODER = -4, LIVE_NO_PICTURE, LIVE_NO_ANSWER, LIVE_NO_RING, LIVE
 extern volatile int carplay_link;                      /* the unit's CarPlay program: not the one we know, cannot be reached, not found yet, there, there with an iPhone */
 extern volatile int carplay_size;                      /* 0: the unit's own; 1: ours from the next connection on; 2: ours; 3: the unit's own from the next connection on */
 extern volatile int carplay_busy;                      /* the menu shows the camera, a call or a message, or the screen is off */
+extern volatile int carplay_camera;                    /* it shows the camera */
 extern volatile int carplay_live;                      /* below 0: why it ended */
 extern volatile int carplay_x, carplay_y, carplay_w, carplay_h;      /* where the picture is. carplay_w 0: there is none */
 void carplay_start(void);

@@ -253,6 +253,8 @@ static volatile int player_gets;
 static const volatile u32 *guarded;                    /* once the guard runs: how much is in the ring */
 
 volatile int carplay_busy;                             /* the menu shows the camera, a call or a message, or the screen is off */
+volatile int carplay_camera;                           /* it shows the camera */
+static int heard;                                      /* the menu has said something else before: 0, the camera's word, is also what stands there at first */
 
 static int look(void)                                  /* 0: DiPO.exe is not there any more */
 {
@@ -263,7 +265,7 @@ static int look(void)                                  /* 0: DiPO.exe is not the
   is.settings = client ? word(client + 0x3C) : 0; is.told = told_screen(client);
   if (is.settings) is.settings += 0x60;
   is.screen = word(SCREEN); is.input = word(INPUT);
-  is.session = word(SESSION); is.status = word(STATUS); carplay_busy = is.status != SAID_MEDIA && is.status != SAID_CARPLAY && is.status < SAID_OTHER; is.owner = is.screen ? word(is.screen + 0x1C) : 0;
+  is.session = word(SESSION); is.status = word(STATUS); carplay_busy = is.status != SAID_MEDIA && is.status != SAID_CARPLAY && is.status < SAID_OTHER; heard |= is.status != SAID_CAMERA; carplay_camera = heard && is.status == SAID_CAMERA; is.owner = is.screen ? word(is.screen + 0x1C) : 0;
   peek(STREAM, &stream, 1); is.stream = stream;
   if (guarded && !is.stream && (player_gets == ALL || !*guarded)) player_gets = FIRST;
   if (told[0] != is.session || told[1] != is.status || told[2] != is.owner || told[3] != is.stream)
@@ -589,7 +591,7 @@ static DWORD worker(void *unused)
       }
       if (!look()) {
         LOGE("[car] DiPO.exe has ended");
-        calls = 0; taken = 0; ready = 0; carplay_busy = 0; area_was[2] = 0; player_gets = ALL; carplay_link = LINK_NONE; carplay_size = holds = 0;      /* its handle stays open: the other thread may be using it */
+        calls = 0; taken = 0; ready = 0; carplay_busy = carplay_camera = heard = 0; area_was[2] = 0; player_gets = ALL; carplay_link = LINK_NONE; carplay_size = holds = 0;      /* its handle stays open: the other thread may be using it */
         if (state) { state = 0; end_live(LIVE_NO); }
         continue;
       }
